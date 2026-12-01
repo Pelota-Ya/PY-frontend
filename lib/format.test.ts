@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { formatDayShort, formatPrice, formatTime, groupByTime, localDate, periodOf } from './format';
+import type { DayAvailability } from './types/public';
+
+const TZ = 'America/Argentina/Buenos_Aires';
+
+describe('formatos', () => {
+  it('precio sin centavos y con punto de miles', () => expect(formatPrice(38000)).toBe('$38.000'));
+  it('21:00 de Argentina es 00:00 UTC del día siguiente', () => {
+    expect(formatTime('2026-12-02T00:00:00.000Z', TZ)).toBe('21:00');
+    expect(localDate('2026-12-02T00:00:00.000Z', TZ)).toBe('2026-12-01');
+  });
+  it('el 1/12/2026 es martes', () => expect(formatDayShort('2026-12-01')).toBe('mar 1/12'));
+  it('las 00:00 son madrugada y las 23:00 noche', () => {
+    expect(periodOf('2026-12-02T03:00:00.000Z', TZ)).toBe('Madrugada');
+    expect(periodOf('2026-12-02T02:00:00.000Z', TZ)).toBe('Noche');
+  });
+});
+
+describe('groupByTime', () => {
+  const day: DayAvailability = {
+    date: '2026-12-01',
+    timezone: TZ,
+    courts: [
+      {
+        id: 'c1',
+        name: 'Cancha 1',
+        sportCode: 'futbol5',
+        slotMinutes: 60,
+        slots: [
+          { startsAt: '2026-12-01T23:00:00.000Z', endsAt: '2026-12-02T00:00:00.000Z', price: 38000, available: false },
+          { startsAt: '2026-12-02T00:00:00.000Z', endsAt: '2026-12-02T01:00:00.000Z', price: 38000, available: true },
+        ],
+      },
+      {
+        id: 'c2',
+        name: 'Cancha 2',
+        sportCode: 'futbol5',
+        slotMinutes: 60,
+        slots: [
+          { startsAt: '2026-12-01T23:00:00.000Z', endsAt: '2026-12-02T00:00:00.000Z', price: 36000, available: true },
+          { startsAt: '2026-12-02T00:00:00.000Z', endsAt: '2026-12-02T01:00:00.000Z', price: 38000, available: true },
+        ],
+      },
+    ],
+  };
+
+  it('junta las canchas por horario y cuenta las libres', () => {
+    const opts = groupByTime(day);
+    expect(opts.map((o) => [formatTime(o.startsAt, TZ), o.free.map((f) => f.courtName)])).toEqual([
+      ['20:00', ['Cancha 2']],
+      ['21:00', ['Cancha 1', 'Cancha 2']],
+    ]);
+  });
+
+  it('un horario sin canchas libres queda con free vacío (se muestra "Ocupado")', () => {
+    const allTaken = {
+      ...day,
+      courts: day.courts.map((c) => ({ ...c, slots: c.slots.map((s) => ({ ...s, available: false })) })),
+    };
+    expect(groupByTime(allTaken).every((o) => o.free.length === 0)).toBe(true);
+  });
+
+  it('el precio mínimo considera todas las canchas', () => expect(groupByTime(day)[0].minPrice).toBe(36000));
+});

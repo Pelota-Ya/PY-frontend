@@ -1,0 +1,119 @@
+import type { DayAvailability } from '@/lib/types/public';
+
+const priceFmt = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+
+/** $38.000 */
+export function formatPrice(n: number): string {
+  return priceFmt.format(n).replace(/\s/g, '');
+}
+
+/** 21:00 en la zona del club. */
+export function formatTime(iso: string, tz: string): string {
+  return new Intl.DateTimeFormat('es-AR', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(
+    new Date(iso),
+  );
+}
+
+/** Hora local (0–23) de un instante en la zona del club. */
+export function localHour(iso: string, tz: string): number {
+  return (
+    Number(new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hour12: false }).format(new Date(iso))) %
+    24
+  );
+}
+
+const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const WEEKDAYS_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+function parts(date: string) {
+  const [y, m, d] = date.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return { y, m, d, dow };
+}
+
+/** Para fechas de calendario (YYYY-MM-DD), sin zona. */
+export function dayParts(date: string) {
+  const { m, d, dow } = parts(date);
+  return { weekday: WEEKDAYS[dow], day: d, month: m };
+}
+
+/** "mar 1/12" */
+export function formatDayShort(date: string): string {
+  const { weekday, day, month } = dayParts(date);
+  return `${weekday} ${day}/${month}`;
+}
+
+/** "martes 1 de diciembre" */
+export function formatDayLong(date: string): string {
+  const { m, d, dow } = parts(date);
+  return `${WEEKDAYS_LONG[dow]} ${d} de ${MONTHS[m - 1]}`;
+}
+
+/** Fecha local YYYY-MM-DD de un instante en la zona del club. */
+export function localDate(iso: string, tz: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(iso),
+  );
+}
+
+export function addDays(date: string, n: number): string {
+  const { y, m, d } = parts(date);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+export type Period = 'Madrugada' | 'Mañana' | 'Tarde' | 'Noche';
+export function periodOf(iso: string, tz: string): Period {
+  const h = localHour(iso, tz);
+  if (h < 5) return 'Madrugada';
+  if (h < 13) return 'Mañana';
+  if (h >= 13 && h < 19) return 'Tarde';
+  return 'Noche';
+}
+
+/** Un horario de la grilla del jugador: junta todas las canchas del deporte que empiezan a la misma hora. */
+export interface TimeOption {
+  startsAt: string;
+  period: Period;
+  /** Canchas libres a esa hora, en el orden del club. */
+  free: { courtId: string; courtName: string; endsAt: string; price: number }[];
+  minPrice: number;
+}
+
+export function groupByTime(day: DayAvailability): TimeOption[] {
+  const map = new Map<string, TimeOption>();
+  for (const court of day.courts) {
+    for (const s of court.slots) {
+      const opt =
+        map.get(s.startsAt) ??
+        ({
+          startsAt: s.startsAt,
+          period: periodOf(s.startsAt, day.timezone),
+          free: [],
+          minPrice: s.price,
+        } satisfies TimeOption);
+      opt.minPrice = Math.min(opt.minPrice, s.price);
+      if (s.available) opt.free.push({ courtId: court.id, courtName: court.name, endsAt: s.endsAt, price: s.price });
+      map.set(s.startsAt, opt);
+    }
+  }
+  return [...map.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/** "60 min", "90 min" (como en los diseños). */
+export function formatDuration(minutes: number): string {
+  return `${minutes} min`;
+}

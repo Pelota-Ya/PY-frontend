@@ -1,0 +1,24 @@
+import { api } from '@/lib/api-client';
+import type { CreatedBooking, DayAvailability, PublicBooking, PublicClub } from '@/lib/types/public';
+
+const enc = encodeURIComponent;
+
+export const clubsService = {
+  /** Perfil del club: cambia poco, se cachea 60 s en el server. */
+  get: (slug: string) => api<PublicClub>(`/public/clubs/${enc(slug)}`, { next: { revalidate: 60 } }),
+};
+
+export const availabilityService = {
+  /** Disponibilidad: nunca cacheada (cambia a cada reserva). */
+  day: (slug: string, date: string, sport?: string, signal?: AbortSignal) => {
+    const qs = new URLSearchParams({ date, ...(sport ? { sport } : {}) });
+    return api<DayAvailability>(`/public/clubs/${enc(slug)}/availability?${qs}`, { cache: 'no-store', signal });
+  },
+};
+
+export const bookingsService = {
+  create: (slug: string, body: { courtId: string; startsAt: string; name: string; phone: string }) =>
+    api<CreatedBooking>(`/public/clubs/${enc(slug)}/bookings`, { method: 'POST', body: JSON.stringify(body) }),
+  get: (token: string) => api<PublicBooking>(`/public/bookings/${enc(token)}`, { cache: 'no-store' }),
+  cancel: (token: string) => api<PublicBooking>(`/public/bookings/${enc(token)}/cancel`, { method: 'POST' }),
+};

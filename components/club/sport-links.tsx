@@ -1,0 +1,33 @@
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+
+/** Selector de deporte del perfil: son links (cambian ?deporte= y se renderiza en el server). */
+export function SportLinks({
+  slug,
+  sports,
+  active,
+}: {
+  slug: string;
+  sports: { code: string; name: string }[];
+  active: string;
+}) {
+  if (sports.length < 2) return null;
+  return (
+    <nav aria-label="Deportes" className="flex gap-2 overflow-x-auto px-5 pt-4 pb-1">
+      {sports.map((s) => (
+        <Link
+          key={s.code}
+          href={`/${slug}?deporte=${s.code}`}
+          scroll={false}
+          aria-current={s.code === active ? 'page' : undefined}
+          className={cn(
+            'inline-flex h-10 shrink-0 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold',
+            s.code === active ? 'border-foreground bg-foreground text-background' : 'border-border bg-card',
+          )}
+        >
+          {s.name}
+        </Link>
+      ))}
+    </nav>
+  );
+}

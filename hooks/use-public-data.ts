@@ -1,0 +1,18 @@
+'use client';
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { availabilityService, bookingsService, clubsService } from '@/lib/services/public.service';
+
+export const useClub = (slug: string) => useQuery({ queryKey: ['club', slug], queryFn: () => clubsService.get(slug) });
+
+export const useAvailability = (slug: string, date: string | null, sport: string | null) =>
+  useQuery({
+    queryKey: ['availability', slug, date, sport],
+    queryFn: ({ signal }) => availabilityService.day(slug, date!, sport ?? undefined, signal),
+    enabled: Boolean(date),
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: true,
+  });
+
+export const useBooking = (token: string) =>
+  useQuery({ queryKey: ['booking', token], queryFn: () => bookingsService.get(token) });

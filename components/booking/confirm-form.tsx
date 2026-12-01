@@ -1,0 +1,188 @@
+'use client';
+
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Button, ButtonLink, Card } from '@/components/ui-pasto';
+import { useBookingParams } from '@/hooks/use-booking-params';
+import { useAvailability, useClub } from '@/hooks/use-public-data';
+import { ApiError } from '@/lib/api-client';
+import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
+import { forgetPlayer, loadPlayer, savePlayer } from '@/lib/remember-player';
+import { bookingsService } from '@/lib/services/public.service';
+
+export function ConfirmForm({ slug }: { slug: string }) {
+  const router = useRouter();
+  const p = useBookingParams();
+  const club = useClub(slug);
+  const day = useAvailability(slug, p.date, p.sport);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [remembered, setRemembered] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+
+  useEffect(() => {
+    const saved = loadPlayer();
+    if (saved) {
+      setName(saved.name);
+      setPhone(saved.phone);
+      setRemembered(true);
+    }
+  }, []);
+
+  const backHref = `/${slug}/reservar?${p.query}`;
+  if (club.isLoading || day.isLoading) return <p className="p-5 text-muted-foreground">Cargando…</p>;
+  // Un error de red NO es "alguien lo reservó": se muestra tal cual, con reintentar.
+  const loadError = club.error ?? (day.data ? null : day.error);
+  if (loadError) {
+    return (
+      <main role="alert" className="flex flex-col gap-4 p-5">
+        <h1 className="text-2xl font-bold">No pudimos cargar el turno</h1>
+        <p className="text-muted-foreground">{loadError.message}</p>
+        <Button
+          onClick={() => {
+            void club.refetch();
+            void day.refetch();
+          }}
+        >
+          Reintentar
+        </Button>
+      </main>
+    );
+  }
+  const c = club.data;
+  const option = day.data ? groupByTime(day.data).find((o) => o.startsAt === p.time) : undefined;
+  const court = option?.free.find((f) => f.courtId === p.court);
+  if (!c || !p.date || !p.time || !court) {
+    return (
+      <main className="flex flex-col gap-4 p-5">
+        <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
+        <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
+        <ButtonLink href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${p.date ?? ''}`}>
+          Ver horarios libres
+        </ButtonLink>
+      </main>
+    );
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (sending || !court || !p.time) return;
+    setSending(true);
+    setError(null);
+    try {
+      const b = await bookingsService.create(slug, { courtId: court.courtId, startsAt: p.time, name, phone });
+      savePlayer({ name, phone });
+      router.push(`/${slug}/reserva/${b.manageToken}?nueva=1`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', 'Algo salió mal. Probá de nuevo.'));
+      if (err instanceof ApiError && err.code === 'SLOT_TAKEN') void day.refetch();
+      setSending(false);
+    }
+  }
+
+  const limit = new Date(new Date(p.time).getTime() - c.cancellationHours * 3600_000);
+
+  return (
+    <main className="min-h-dvh px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-10">
+      <header className="flex items-center gap-3 pb-4">
+        <Link
+          href={backHref}
+          aria-label="Volver a los horarios"
+          className="grid size-[42px] place-items-center rounded-xl border bg-card"
+        >
+          <ArrowLeft className="size-5" />
+        </Link>
+        <h1 className="text-[26px] font-bold">Confirmá tu turno</h1>
+      </header>
+
+      <Card className="border-slot-free-border bg-secondary px-4 py-1">
+        {[
+          ['Cuándo', `${formatDayLong(localDate(p.time, c.timezone))} · ${formatTime(p.time, c.timezone)}`],
+          ['Dónde', `${court.courtName} · ${c.name}`],
+          ['Precio', `${formatPrice(court.price)} en el club`],
+        ].map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-4 border-b border-dashed border-border py-2.5 last:border-0">
+            <span className="text-muted-foreground">{k}</span>
+            <b className="text-right">{v}</b>
+          </div>
+        ))}
+      </Card>
+
+      <form onSubmit={submit} className="mt-5 flex flex-col gap-4" noValidate={false}>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">Tu nombre</span>
+          <input
+            id="name"
+            name="name"
+            required
+            minLength={2}
+            maxLength={60}
+            autoComplete="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">Tu celular</span>
+          <input
+            id="phone"
+            name="phone"
+            required
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="11 2345-6789"
+            aria-describedby="phone-help"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+          />
+          <span id="phone-help" className="text-[13px] text-muted-foreground">
+            Es para que el club pueda avisarte si pasa algo con el turno.
+          </span>
+        </label>
+        {remembered && (
+          <button
+            type="button"
+            className="self-start text-[13px] font-semibold text-primary underline"
+            onClick={() => {
+              forgetPlayer();
+              setName('');
+              setPhone('');
+              setRemembered(false);
+            }}
+          >
+            No soy {name.split(' ')[0] || 'yo'}
+          </button>
+        )}
+
+        <p className="flex items-center gap-2 text-sm">
+          <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden />
+          Podés cancelar sin cargo hasta el {formatDayShort(localDate(limit.toISOString(), c.timezone))} a las{' '}
+          {formatTime(limit.toISOString(), c.timezone)}.
+        </p>
+
+        {error && (
+          <div role="alert" className="rounded-[var(--radius)] border border-destructive/30 bg-card p-3.5 text-sm">
+            <p>{error.message}</p>
+            {error.code === 'SLOT_TAKEN' && (
+              <Link
+                href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${p.date}`}
+                className="mt-1 inline-block font-bold text-primary underline"
+              >
+                Elegir otro horario
+              </Link>
+            )}
+          </div>
+        )}
+
+        <Button type="submit" disabled={sending}>
+          {sending ? 'Reservando…' : 'Confirmar turno'}
+        </Button>
+      </form>
+    </main>
+  );
+}

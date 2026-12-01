@@ -11,13 +11,16 @@ import { useTurnstile } from '@/hooks/use-turnstile';
 import { ApiError } from '@/lib/api-client';
 import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
 import { forgetPlayer, loadPlayer, savePlayer } from '@/lib/remember-player';
+import { dayOfSlot } from '@/lib/booking-query';
 import { bookingsService } from '@/lib/services/public.service';
 
 export function ConfirmForm({ slug }: { slug: string }) {
   const router = useRouter();
   const p = useBookingParams();
   const club = useClub(slug);
-  const day = useAvailability(slug, p.date, p.sport);
+  // El día sale de la hora elegida (en la zona del club): no depende de que la URL traiga "fecha".
+  const date = p.time && club.data ? dayOfSlot(p.time, club.data.timezone) : null;
+  const day = useAvailability(slug, date, p.sport);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [remembered, setRemembered] = useState(false);
@@ -57,12 +60,12 @@ export function ConfirmForm({ slug }: { slug: string }) {
   const c = club.data;
   const option = day.data ? groupByTime(day.data).find((o) => o.startsAt === p.time) : undefined;
   const court = option?.free.find((f) => f.courtId === p.court);
-  if (!c || !p.date || !p.time || !court) {
+  if (!c || !date || !p.time || !court) {
     return (
       <main className="flex flex-col gap-4 p-5">
         <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
         <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
-        <ButtonLink href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${p.date ?? ''}`}>
+        <ButtonLink href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}>
           Ver horarios libres
         </ButtonLink>
       </main>
@@ -184,7 +187,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
             )}
             {error.code === 'SLOT_TAKEN' && (
               <Link
-                href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${p.date}`}
+                href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
                 className="mt-1 inline-block font-bold text-primary underline"
               >
                 Elegir otro horario

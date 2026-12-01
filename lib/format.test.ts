@@ -17,6 +17,32 @@ describe('formatos', () => {
   });
 });
 
+describe('groupByTime: canchas ocupadas', () => {
+  it('cada horario lista también las canchas ocupadas o bloqueadas (para mostrarlas en gris)', () => {
+    const day: DayAvailability = {
+      date: '2026-12-01',
+      timezone: TZ,
+      courts: ['c1', 'c2'].map((id, i) => ({
+        id,
+        name: `Cancha ${i + 1}`,
+        sportCode: 'futbol5',
+        slotMinutes: 60,
+        slots: [
+          {
+            startsAt: '2026-12-02T00:00:00.000Z',
+            endsAt: '2026-12-02T01:00:00.000Z',
+            price: 38000,
+            available: i === 0,
+          },
+        ],
+      })),
+    };
+    const [opt] = groupByTime(day);
+    expect(opt.free.map((f) => f.courtName)).toEqual(['Cancha 1']);
+    expect(opt.taken).toEqual([{ courtId: 'c2', courtName: 'Cancha 2' }]);
+  });
+});
+
 describe('groupByTime', () => {
   const day: DayAvailability = {
     date: '2026-12-01',

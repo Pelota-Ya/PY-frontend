@@ -7,6 +7,7 @@ import { SlotGrid } from '@/components/booking/slot-grid';
 import { BottomBar, ButtonLink, Chip } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
+import { bookingQuery } from '@/lib/booking-query';
 import { addDays, formatDayShort, formatDuration, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
 
 export function BookingPicker({ slug }: { slug: string }) {
@@ -20,7 +21,10 @@ export function BookingPicker({ slug }: { slug: string }) {
   if (club.error || !club.data) return <p className="p-5">{club.error?.message ?? 'No encontramos el club.'}</p>;
   const c = club.data;
   const sportName = c.sports.find((s) => s.code === sport)?.name ?? '';
-  const options = day.data ? groupByTime(day.data) : [];
+  // Los horarios que ya empezaron no se ofrecen (si no, aparecen como "Ocupado" y confunden).
+  const now = Date.now();
+  const allOptions = day.data ? groupByTime(day.data) : [];
+  const options = allOptions.filter((o) => new Date(o.startsAt).getTime() > now);
   const selected = options.find((o) => o.startsAt === p.time) ?? null;
   const court = selected?.free.find((f) => f.courtId === p.court) ?? selected?.free[0] ?? null;
   const slotMinutes = day.data?.courts.find((x) => x.id === court?.courtId)?.slotMinutes;
@@ -80,7 +84,11 @@ export function BookingPicker({ slug }: { slug: string }) {
         )}
         {day.isLoading && <p className="mt-6 text-muted-foreground">Buscando horarios…</p>}
         {day.data && options.length === 0 && (
-          <p className="mt-6 text-muted-foreground">El club está cerrado este día. Probá con otro.</p>
+          <p className="mt-6 text-muted-foreground">
+            {allOptions.length === 0
+              ? 'El club está cerrado este día. Probá con otro.'
+              : 'Ya no quedan turnos por delante este día. Probá con otro.'}
+          </p>
         )}
         {nextDayWithSpace && options.length > 0 && date && canGoNext && (
           <p className="mt-5 rounded-[var(--radius)] bg-card p-3.5 text-sm">
@@ -100,11 +108,14 @@ export function BookingPicker({ slug }: { slug: string }) {
               options={options}
               timezone={c.timezone}
               selected={selected?.startsAt ?? null}
-              onSelect={(o) => p.set({ hora: o.startsAt, cancha: o.free[0]?.courtId ?? null })}
+              // Se escriben también deporte y fecha: si quedaron los valores por defecto, la URL no los tenía.
+              onSelect={(o) =>
+                p.set({ deporte: sport, fecha: date, hora: o.startsAt, cancha: o.free[0]?.courtId ?? null })
+              }
             />
           </div>
         )}
-        {selected && selected.free.length > 1 && (
+        {selected && (
           <div className="mt-5">
             <p className="mb-2 text-sm font-semibold">Cancha</p>
             <div className="flex flex-wrap gap-2">
@@ -115,6 +126,12 @@ export function BookingPicker({ slug }: { slug: string }) {
                   onClick={() => p.set({ cancha: f.courtId })}
                 >
                   {f.courtName}
+                </Chip>
+              ))}
+              {/* Reservadas o bloqueadas por el club a esa hora: visibles pero no elegibles. */}
+              {selected.taken.map((t) => (
+                <Chip key={t.courtId} disabled className="cursor-not-allowed line-through opacity-50">
+                  {t.courtName} · ocupada
                 </Chip>
               ))}
             </div>
@@ -144,7 +161,11 @@ export function BookingPicker({ slug }: { slug: string }) {
                 {formatPrice(court.price)}
               </p>
             </div>
-            <ButtonLink href={`/${slug}/reservar/confirmar?${p.query}`}>Continuar</ButtonLink>
+            <ButtonLink
+              href={`/${slug}/reservar/confirmar?${bookingQuery({ sport: sport ?? '', date, time: selected.startsAt, court: court.courtId })}`}
+            >
+              Continuar
+            </ButtonLink>
           </>
         ) : (
           <p className="py-3 text-center text-sm text-muted-foreground">Elegí un horario libre</p>

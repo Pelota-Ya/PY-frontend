@@ -7,21 +7,26 @@ import { useEffect, useState } from 'react';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
+import { useTurnstile } from '@/hooks/use-turnstile';
 import { ApiError } from '@/lib/api-client';
 import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
 import { forgetPlayer, loadPlayer, savePlayer } from '@/lib/remember-player';
+import { dayOfSlot } from '@/lib/booking-query';
 import { bookingsService } from '@/lib/services/public.service';
 
 export function ConfirmForm({ slug }: { slug: string }) {
   const router = useRouter();
   const p = useBookingParams();
   const club = useClub(slug);
-  const day = useAvailability(slug, p.date, p.sport);
+  // El día sale de la hora elegida (en la zona del club): no depende de que la URL traiga "fecha".
+  const date = p.time && club.data ? dayOfSlot(p.time, club.data.timezone) : null;
+  const day = useAvailability(slug, date, p.sport);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [remembered, setRemembered] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const captcha = useTurnstile();
 
   useEffect(() => {
     const saved = loadPlayer();
@@ -55,12 +60,12 @@ export function ConfirmForm({ slug }: { slug: string }) {
   const c = club.data;
   const option = day.data ? groupByTime(day.data).find((o) => o.startsAt === p.time) : undefined;
   const court = option?.free.find((f) => f.courtId === p.court);
-  if (!c || !p.date || !p.time || !court) {
+  if (!c || !date || !p.time || !court) {
     return (
       <main className="flex flex-col gap-4 p-5">
         <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
         <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
-        <ButtonLink href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${p.date ?? ''}`}>
+        <ButtonLink href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}>
           Ver horarios libres
         </ButtonLink>
       </main>
@@ -69,16 +74,23 @@ export function ConfirmForm({ slug }: { slug: string }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (sending || !court || !p.time) return;
+    if (sending || !court || !p.time || !captcha.token) return;
     setSending(true);
     setError(null);
     try {
-      const b = await bookingsService.create(slug, { courtId: court.courtId, startsAt: p.time, name, phone });
+      const b = await bookingsService.create(slug, {
+        courtId: court.courtId,
+        startsAt: p.time,
+        name,
+        phone,
+        turnstileToken: captcha.token,
+      });
       savePlayer({ name, phone });
       router.push(`/${slug}/reserva/${b.manageToken}?nueva=1`);
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', 'Algo salió mal. Probá de nuevo.'));
       if (err instanceof ApiError && err.code === 'SLOT_TAKEN') void day.refetch();
+      captcha.reset(); // el token ya se usó: cada intento necesita uno nuevo
       setSending(false);
     }
   }
@@ -168,9 +180,14 @@ export function ConfirmForm({ slug }: { slug: string }) {
         {error && (
           <div role="alert" className="rounded-[var(--radius)] border border-destructive/30 bg-card p-3.5 text-sm">
             <p>{error.message}</p>
+            {error.code === 'TOO_MANY_BOOKINGS' && c.phone && (
+              <a href={`tel:${c.phone}`} className="mt-1 inline-block font-bold text-primary underline">
+                Llamar al club ({c.phone})
+              </a>
+            )}
             {error.code === 'SLOT_TAKEN' && (
               <Link
-                href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${p.date}`}
+                href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
                 className="mt-1 inline-block font-bold text-primary underline"
               >
                 Elegir otro horario
@@ -179,8 +196,27 @@ export function ConfirmForm({ slug }: { slug: string }) {
           </div>
         )}
 
-        <Button type="submit" disabled={sending}>
-          {sending ? 'Reservando…' : 'Confirmar turno'}
+        {/* Captcha invisible: solo aparece si Cloudflare necesita que el jugador confirme que es una persona. */}
+        <div ref={captcha.containerRef} className="empty:hidden" />
+        {captcha.status === 'error' && (
+          <div role="alert" className="text-sm text-destructive">
+            <p>No pudimos cargar la verificación de seguridad. Revisá tu conexión y probá de nuevo.</p>
+            {captcha.available && (
+              <button type="button" className="mt-1 font-bold underline" onClick={captcha.retry}>
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
+
+        <Button type="submit" disabled={sending || !captcha.token}>
+          {sending
+            ? 'Reservando…'
+            : captcha.token
+              ? 'Confirmar turno'
+              : captcha.status === 'error'
+                ? 'Verificación no disponible'
+                : 'Verificando…'}
         </Button>
       </form>
     </main>

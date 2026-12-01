@@ -14,5 +14,10 @@ export const useAvailability = (slug: string, date: string | null, sport: string
     refetchOnWindowFocus: true,
   });
 
+/** Mientras espera la confirmación del club, se refresca sola para mostrar la respuesta sin recargar. */
 export const useBooking = (token: string) =>
-  useQuery({ queryKey: ['booking', token], queryFn: () => bookingsService.get(token) });
+  useQuery({
+    queryKey: ['booking', token],
+    queryFn: () => bookingsService.get(token),
+    refetchInterval: (q) => (q.state.data?.status === 'pending_approval' ? 30_000 : false),
+  });

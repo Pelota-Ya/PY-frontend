@@ -1,15 +1,14 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarPlus, Check, MessageCircle, Navigation } from 'lucide-react';
+import { CalendarPlus, Check, MessageCircle, Navigation } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { CancelledScreen, PendingScreen } from '@/components/booking/booking-state-screens';
+import { CancelSection } from '@/components/booking/cancel-section';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBooking } from '@/hooks/use-public-data';
-import { ApiError } from '@/lib/api-client';
+import { bookingScreen } from '@/lib/booking-status';
 import { bookingIcs } from '@/lib/calendar';
 import { formatDayLong, formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
-import { bookingsService } from '@/lib/services/public.service';
 import type { PublicBooking } from '@/lib/types/public';
 
 export function BookingDone({ token }: { token: string }) {
@@ -18,7 +17,10 @@ export function BookingDone({ token }: { token: string }) {
   if (q.isLoading) return <p className="p-5 text-muted-foreground">Cargando tu turno…</p>;
   if (q.error || !q.data) return <p className="p-5">{q.error?.message ?? 'No encontramos esa reserva.'}</p>;
   const b = q.data;
-  return b.status === 'cancelled' ? <Cancelled b={b} /> : <Confirmed b={b} token={token} isNew={isNew} />;
+  const screen = bookingScreen(b);
+  if (screen === 'pending') return <PendingScreen b={b} token={token} />;
+  if (screen === 'confirmed') return <Confirmed b={b} token={token} isNew={isNew} />;
+  return <CancelledScreen b={b} reason={screen} />;
 }
 
 function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew: boolean }) {
@@ -88,94 +90,6 @@ function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew
       </div>
 
       <CancelSection b={b} token={token} />
-    </main>
-  );
-}
-
-function CancelSection({ b, token }: { b: PublicBooking; token: string }) {
-  const qc = useQueryClient();
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const tz = b.club.timezone;
-  const canCancel = new Date() < new Date(b.cancellableUntil);
-
-  if (!canCancel) {
-    return (
-      <p className="mt-6 px-6 text-center text-sm opacity-85">
-        Ya pasó el plazo para cancelar online. Si no podés ir, avisale al club
-        {b.club.phone ? ` al ${b.club.phone}` : ''}.
-      </p>
-    );
-  }
-  return (
-    <div className="mt-6 px-5">
-      {!asking ? (
-        <p className="text-center text-sm opacity-85">
-          ¿No podés ir?{' '}
-          <button type="button" className="font-bold underline" onClick={() => setAsking(true)}>
-            Cancelar turno
-          </button>{' '}
-          (gratis hasta el {formatDayShort(localDate(b.cancellableUntil, tz))} a las{' '}
-          {formatTime(b.cancellableUntil, tz)})
-        </p>
-      ) : (
-        <Card className="p-4 text-foreground" role="alertdialog" aria-labelledby="cancel-title">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="size-6 shrink-0 text-destructive" aria-hidden />
-            <div>
-              <h2 id="cancel-title" className="text-xl font-bold">
-                ¿Cancelar tu turno?
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {formatDayShort(localDate(b.startsAt, tz))} a las {formatTime(b.startsAt, tz)} · {b.court.name}. El
-                horario queda libre para otro equipo.
-              </p>
-            </div>
-          </div>
-          {error && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <div className="mt-4 flex flex-col gap-2">
-            <Button
-              variant="danger"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError(null);
-                try {
-                  const updated = await bookingsService.cancel(token);
-                  qc.setQueryData(['booking', token], updated);
-                } catch (e) {
-                  setError(e instanceof ApiError ? e.message : 'No pudimos cancelar. Probá de nuevo.');
-                  setBusy(false);
-                }
-              }}
-            >
-              {busy ? 'Cancelando…' : 'Sí, cancelar turno'}
-            </Button>
-            <Button variant="ghost" onClick={() => setAsking(false)}>
-              No, volver
-            </Button>
-          </div>
-        </Card>
-      )}
-    </div>
-  );
-}
-
-function Cancelled({ b }: { b: PublicBooking }) {
-  const tz = b.club.timezone;
-  return (
-    <main className="flex min-h-dvh flex-col gap-4 p-6 pt-[max(3rem,env(safe-area-inset-top))]">
-      <h1 className="text-[34px] leading-none font-bold">Turno cancelado</h1>
-      <p className="text-muted-foreground">
-        Cancelaste {b.court.name} del {formatDayLong(localDate(b.startsAt, tz))} a las {formatTime(b.startsAt, tz)}. No
-        tiene costo.
-      </p>
-      <ButtonLink href={`/${b.club.slug}/reservar`}>Reservar otro horario</ButtonLink>
     </main>
   );
 }

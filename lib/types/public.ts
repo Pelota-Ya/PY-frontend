@@ -40,12 +40,19 @@ export interface DayAvailability {
 
 export interface PublicBooking {
   code: string | null;
-  status: 'confirmed' | 'cancelled' | 'no_show' | 'completed';
+  /** pending_approval: el club pidió aprobar las reservas de números nuevos. Ocupa el horario igual. */
+  status: 'confirmed' | 'pending_approval' | 'cancelled' | 'no_show' | 'completed';
   startsAt: string;
   endsAt: string;
   price: number | null;
   customerName: string | null;
   cancellableUntil: string;
+  /** Solo si está pendiente: si el club no la aprueba antes de esta hora, se cancela sola. */
+  approvalExpiresAt: string | null;
+  /** approval_expired: el club no la confirmó a tiempo. */
+  cancelReason: 'approval_expired' | null;
+  /** Quién la canceló (null si no está cancelada). */
+  cancelledBy: 'customer' | 'club' | 'system' | null;
   court: { id: string; name: string; sportCode: string };
   club: { name: string; slug: string; address: string; phone: string | null; timezone: string };
 }

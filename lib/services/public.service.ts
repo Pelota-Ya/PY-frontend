@@ -17,8 +17,10 @@ export const availabilityService = {
 };
 
 export const bookingsService = {
-  create: (slug: string, body: { courtId: string; startsAt: string; name: string; phone: string }) =>
-    api<CreatedBooking>(`/public/clubs/${enc(slug)}/bookings`, { method: 'POST', body: JSON.stringify(body) }),
+  create: (
+    slug: string,
+    body: { courtId: string; startsAt: string; name: string; phone: string; turnstileToken: string },
+  ) => api<CreatedBooking>(`/public/clubs/${enc(slug)}/bookings`, { method: 'POST', body: JSON.stringify(body) }),
   get: (token: string) => api<PublicBooking>(`/public/bookings/${enc(token)}`, { cache: 'no-store' }),
   cancel: (token: string) => api<PublicBooking>(`/public/bookings/${enc(token)}/cancel`, { method: 'POST' }),
 };

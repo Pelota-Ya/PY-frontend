@@ -53,6 +53,8 @@ export interface PublicBooking {
   cancelReason: 'approval_expired' | null;
   /** Quién la canceló (null si no está cancelada). */
   cancelledBy: 'customer' | 'club' | 'system' | null;
+  /** Si el club la aprobó a mano (estaba pendiente). */
+  approvedAt: string | null;
   court: { id: string; name: string; sportCode: string };
   club: { name: string; slug: string; address: string; phone: string | null; timezone: string };
 }

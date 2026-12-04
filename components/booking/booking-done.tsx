@@ -36,9 +36,14 @@ function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew
           <Check className="size-11" strokeWidth={3} aria-hidden />
         </div>
         <h1 className="mt-5 text-[40px] leading-none font-bold">
-          {isNew ? `¡Listo${b.customerName ? `, ${b.customerName.split(' ')[0]}` : ''}!` : 'Tu turno'}
+          {isNew
+            ? `¡Listo${b.customerName ? `, ${b.customerName.split(' ')[0]}` : ''}!`
+            : b.approvedAt
+              ? '¡Confirmado!'
+              : 'Tu turno'}
         </h1>
         <p className="mt-2 text-[17px] opacity-90">
+          {b.approvedAt && !isNew && `${b.club.name} confirmó tu reserva. `}
           Te esperamos el {formatDayLong(date)} a las {formatTime(b.startsAt, tz)}.
         </p>
       </div>

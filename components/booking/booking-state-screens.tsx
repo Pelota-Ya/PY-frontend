@@ -45,7 +45,8 @@ export function PendingScreen({ b, token }: { b: PublicBooking; token: string })
 }
 
 const TITLE = {
-  cancelled: 'Turno cancelado',
+  // "Reserva" sirve igual si estaba confirmada o esperando al club (la pendiente nunca fue un turno hecho).
+  cancelled: 'Reserva cancelada',
   'club-cancelled': 'El club canceló tu reserva',
   expired: 'El club no llegó a confirmar',
 } as const;
@@ -58,7 +59,7 @@ export function CancelledScreen({ b, reason }: { b: PublicBooking; reason: keyof
     <main className="flex min-h-dvh flex-col gap-4 p-6 pt-[max(3rem,env(safe-area-inset-top))]">
       <h1 className="text-[34px] leading-none font-bold">{TITLE[reason]}</h1>
       <p className="text-muted-foreground">
-        {reason === 'cancelled' && `Cancelaste ${when}. No tiene costo.`}
+        {reason === 'cancelled' && `Cancelaste tu reserva de ${when}. No tiene costo.`}
         {reason === 'club-cancelled' && `${b.club.name} canceló tu reserva de ${when}. No tiene costo.`}
         {reason === 'expired' &&
           `Tu reserva de ${when} se canceló porque el club no la confirmó a tiempo. No tiene costo.`}

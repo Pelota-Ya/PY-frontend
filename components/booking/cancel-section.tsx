@@ -36,7 +36,7 @@ export function CancelSection({
   const tz = b.club.timezone;
   const pending = b.status === 'pending_approval';
   const what = pending ? 'reserva' : 'turno';
-  const muted = tone === 'light' ? 'text-muted-foreground' : 'opacity-85';
+  const muted = tone === 'light' ? 'text-muted-foreground' : 'opacity-90';
 
   if (!canCancelOnline(b)) {
     return (
@@ -55,20 +55,26 @@ export function CancelSection({
   return (
     <div className="mt-6 px-5">
       {!asking ? (
-        <p className={`text-center text-sm ${muted}`}>
-          ¿No podés ir?{' '}
-          <button type="button" className="font-bold underline" onClick={() => setAsking(true)}>
+        <div className={`flex flex-col items-center text-center text-sm ${muted}`}>
+          <p>
+            ¿No podés ir? Cancelar es gratis
+            {pending ? (
+              '.'
+            ) : (
+              <>
+                {' '}
+                hasta el {formatDayShort(localDate(b.cancellableUntil, tz))} a las {formatTime(b.cancellableUntil, tz)}.
+              </>
+            )}
+          </p>
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center px-3 font-bold underline"
+            onClick={() => setAsking(true)}
+          >
             Cancelar {what}
-          </button>{' '}
-          {pending ? (
-            '(gratis)'
-          ) : (
-            <>
-              (gratis hasta el {formatDayShort(localDate(b.cancellableUntil, tz))} a las{' '}
-              {formatTime(b.cancellableUntil, tz)})
-            </>
-          )}
-        </p>
+          </button>
+        </div>
       ) : (
         <Card className="p-4 text-foreground" role="alertdialog" aria-labelledby="cancel-title">
           <div className="flex items-start gap-3">

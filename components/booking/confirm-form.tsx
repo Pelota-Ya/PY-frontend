@@ -103,7 +103,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
         <Link
           href={backHref}
           aria-label="Volver a los horarios"
-          className="grid size-[42px] place-items-center rounded-xl border bg-card"
+          className="grid size-11 place-items-center rounded-xl border bg-card"
         >
           <ArrowLeft className="size-5" />
         </Link>

@@ -21,7 +21,7 @@ export function SportLinks({
           scroll={false}
           aria-current={s.code === active ? 'page' : undefined}
           className={cn(
-            'inline-flex h-10 shrink-0 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold',
+            'inline-flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold',
             s.code === active ? 'border-foreground bg-foreground text-background' : 'border-border bg-card',
           )}
         >

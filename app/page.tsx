@@ -7,13 +7,13 @@ export default function Home() {
       <div>
         <p className="font-[family-name:var(--font-display)] text-2xl font-extrabold">Cancha Ya</p>
         <h1 className="mt-10 text-5xl leading-none font-bold">Reservá tu cancha en segundos.</h1>
-        <p className="mt-4 text-lg opacity-85">Sin registrarte. Elegís el día, el horario y listo.</p>
+        <p className="mt-4 text-lg opacity-90">Sin registrarte. Elegís el día, el horario y listo.</p>
       </div>
       <div className="flex flex-col gap-3">
         <ButtonLink variant="accent" href="/los-aromos">
           Ver un club de ejemplo
         </ButtonLink>
-        <p className="text-center text-sm opacity-80">¿Tenés un club? Escribinos para sumarlo.</p>
+        <p className="text-center text-sm opacity-90">¿Tenés un club? Escribinos para sumarlo.</p>
       </div>
     </main>
   );

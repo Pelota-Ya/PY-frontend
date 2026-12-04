@@ -38,7 +38,7 @@ export function BookingPicker({ slug }: { slug: string }) {
         <Link
           href={`/${slug}`}
           aria-label="Volver al club"
-          className="grid size-[42px] place-items-center rounded-xl border bg-card"
+          className="grid size-11 place-items-center rounded-xl border bg-card"
         >
           <ArrowLeft className="size-5" />
         </Link>

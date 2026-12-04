@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
@@ -41,6 +42,9 @@ export function ConfirmForm({ slug }: { slug: string }) {
   if (club.isLoading || day.isLoading) return <p className="p-5 text-muted-foreground">Cargando…</p>;
   // Un error de red NO es "alguien lo reservó": se muestra tal cual, con reintentar.
   const loadError = club.error ?? (day.data ? null : day.error);
+  // Suspendido al abrir la pantalla o justo al confirmar: mismo aviso, con el WhatsApp para reservar igual.
+  const suspended = suspendedFrom(club.error) ?? suspendedFrom(error);
+  if (suspended) return <ClubSuspended {...suspended} withTitle />;
   if (loadError) {
     return (
       <main role="alert" className="flex flex-col gap-4 p-5">

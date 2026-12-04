@@ -7,21 +7,26 @@ import { BottomBar, ButtonLink, Card, SectionLabel } from '@/components/ui-pasto
 import { ApiError } from '@/lib/api-client';
 import { formatDuration, formatPrice, formatTime, groupByTime } from '@/lib/format';
 import { availabilityService, clubsService } from '@/lib/services/public.service';
+import { ClubSuspended, SUSPENDED_TITLE, type Suspended, suspendedFrom } from '@/components/club/club-suspended';
 import type { PublicClub } from '@/lib/types/public';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ deporte?: string }> };
 
-async function loadClub(slug: string): Promise<PublicClub> {
+/** El club, o el aviso de que está suspendido (410: el link es correcto, solo no toma reservas por ahora). */
+async function loadClub(slug: string): Promise<PublicClub | { suspended: Suspended }> {
   try {
     return await clubsService.get(slug);
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 404 || e.status === 410)) notFound();
+    const suspended = suspendedFrom(e);
+    if (suspended) return { suspended };
+    if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const club = await loadClub((await params).slug);
+  if ('suspended' in club) return { title: SUSPENDED_TITLE, robots: { index: false } };
   const sports = club.sports.map((s) => s.name).join(', ');
   return {
     title: `${club.name} · Reservá tu cancha`,
@@ -35,6 +40,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { deporte } = await searchParams;
   const club = await loadClub(slug);
+  if ('suspended' in club) return <ClubSuspended {...club.suspended} />;
   const sport = club.sports.find((s) => s.code === deporte) ?? club.sports[0];
   const courts = club.courts.filter((c) => c.sportCode === sport?.code);
 

@@ -23,7 +23,7 @@ export function ClubHero({ club }: { club: PublicClub }) {
         </div>
         <div className="min-w-0">
           <h1 className="text-[32px] leading-none font-bold">{club.name}</h1>
-          <p className="mt-1 flex items-center gap-1 text-sm opacity-85">
+          <p className="mt-1 flex items-center gap-1 text-sm opacity-90">
             <MapPin className="size-4 shrink-0" aria-hidden />
             {club.address} · {club.city}
           </p>

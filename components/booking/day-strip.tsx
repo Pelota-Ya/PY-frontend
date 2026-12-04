@@ -32,7 +32,7 @@ export function DayStrip({
               on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card',
             )}
           >
-            <span className={cn('text-[11px] uppercase', on ? 'text-white/80' : 'text-muted-foreground')}>
+            <span className={cn('text-[11px] uppercase', on ? 'text-primary-foreground/90' : 'text-muted-foreground')}>
               {date === today ? 'hoy' : weekday}
             </span>
             <span className="font-[family-name:var(--font-display)] text-[22px] leading-none font-bold">{day}</span>

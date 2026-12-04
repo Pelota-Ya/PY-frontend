@@ -62,7 +62,7 @@ export function SlotGrid({
                   >
                     {time}
                     <small
-                      className={`font-sans text-xs font-medium no-underline ${isSel ? 'text-white/85' : 'text-muted-foreground'}`}
+                      className={`font-sans text-xs font-medium no-underline ${isSel ? 'text-primary-foreground/90' : 'text-muted-foreground'}`}
                     >
                       {taken
                         ? 'Ocupado'

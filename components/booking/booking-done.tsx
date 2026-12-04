@@ -38,7 +38,7 @@ function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew
         <h1 className="mt-5 text-[40px] leading-none font-bold">
           {isNew ? `¡Listo${b.customerName ? `, ${b.customerName.split(' ')[0]}` : ''}!` : 'Tu turno'}
         </h1>
-        <p className="mt-2 text-[17px] opacity-85">
+        <p className="mt-2 text-[17px] opacity-90">
           Te esperamos el {formatDayLong(date)} a las {formatTime(b.startsAt, tz)}.
         </p>
       </div>
@@ -83,7 +83,13 @@ function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew
           >
             <CalendarPlus aria-hidden /> Agendar
           </Button>
-          <ButtonLink variant="ghostOnPrimary" href={mapsHref} target="_blank" rel="noreferrer">
+          <ButtonLink
+            variant="ghostOnPrimary"
+            className="whitespace-nowrap"
+            href={mapsHref}
+            target="_blank"
+            rel="noreferrer"
+          >
             <Navigation aria-hidden /> Cómo llegar
           </ButtonLink>
         </div>

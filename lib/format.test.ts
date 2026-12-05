@@ -43,6 +43,45 @@ describe('groupByTime: canchas ocupadas', () => {
   });
 });
 
+describe('groupByTime: horario muy encima de la hora', () => {
+  const day = (reasons: ('taken' | 'too_soon' | null)[]): DayAvailability => ({
+    date: '2026-12-01',
+    timezone: TZ,
+    courts: reasons.map((unavailable, i) => ({
+      id: `c${i + 1}`,
+      name: `Cancha ${i + 1}`,
+      sportCode: 'futbol5',
+      slotMinutes: 60,
+      slots: [
+        {
+          startsAt: '2026-12-02T00:00:00.000Z',
+          endsAt: '2026-12-02T01:00:00.000Z',
+          price: 38000,
+          available: unavailable === null,
+          unavailable,
+        },
+      ],
+    })),
+  });
+
+  it('libre pero empieza en menos de la anticipación: "soon" (se reserva llamando), no cuenta como ocupada', () => {
+    const [opt] = groupByTime(day(['taken', 'too_soon']));
+    expect(opt.soon).toBe(true);
+    expect(opt.free).toEqual([]);
+    expect(opt.taken).toEqual([{ courtId: 'c1', courtName: 'Cancha 1' }]);
+  });
+
+  it('todas ocupadas: no es "soon" (llamar no sirve)', () => {
+    expect(groupByTime(day(['taken', 'taken']))[0].soon).toBe(false);
+  });
+
+  it('sin motivo (API vieja) se trata como ocupada', () => {
+    const d = day([null]);
+    d.courts[0].slots[0] = { ...d.courts[0].slots[0], available: false, unavailable: undefined };
+    expect(groupByTime(d)[0]).toMatchObject({ soon: false, taken: [{ courtId: 'c1' }] });
+  });
+});
+
 describe('groupByTime', () => {
   const day: DayAvailability = {
     date: '2026-12-01',

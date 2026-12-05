@@ -30,6 +30,11 @@ export interface Slot {
   endsAt: string;
   price: number;
   available: boolean;
+  /**
+   * null si se puede reservar. taken: ocupado. past: ya empezó. too_soon: libre, pero empieza antes de la
+   * anticipación mínima del club (se reserva llamando). Opcional por compatibilidad: sin motivo = ocupado.
+   */
+  unavailable?: 'taken' | 'past' | 'too_soon' | null;
 }
 
 export interface DayAvailability {

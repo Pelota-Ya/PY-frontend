@@ -50,7 +50,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
 
   return (
     <main className="min-h-dvh pb-32">
-      <ClubHero club={club} />
+      <ClubHero club={club} sportCode={sport?.code} />
       {sport && <SportLinks slug={slug} sports={club.sports} active={sport.code} />}
 
       <div className="flex flex-col gap-3 px-5">

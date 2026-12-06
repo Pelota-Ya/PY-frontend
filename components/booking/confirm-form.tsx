@@ -13,6 +13,7 @@ import { ApiError } from '@/lib/api-client';
 import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
 import { forgetPlayer, loadPlayer, savePlayer } from '@/lib/remember-player';
 import { dayOfSlot } from '@/lib/booking-query';
+import { weekdayPlural } from '@/lib/recurring-request';
 import { bookingsService } from '@/lib/services/public.service';
 
 export function ConfirmForm({ slug }: { slug: string }) {
@@ -25,6 +26,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [remembered, setRemembered] = useState(false);
+  const [wantsRecurring, setWantsRecurring] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const captcha = useTurnstile();
@@ -91,6 +93,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
         name,
         phone,
         turnstileToken: captcha.token,
+        wantsRecurring,
       });
       savePlayer({ name, phone });
       router.push(`/${slug}/reserva/${b.manageToken}?nueva=1`);
@@ -192,6 +195,25 @@ export function ConfirmForm({ slug }: { slug: string }) {
             No soy {name.split(' ')[0] || 'yo'}
           </button>
         )}
+
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius)] border-[1.5px] bg-card p-3.5">
+          <input
+            type="checkbox"
+            checked={wantsRecurring}
+            onChange={(e) => setWantsRecurring(e.target.checked)}
+            aria-describedby="recurring-help"
+            className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold">
+              Quiero este horario todas las semanas ({weekdayPlural(p.time, c.timezone)} a las{' '}
+              {formatTime(p.time, c.timezone)})
+            </span>
+            <span id="recurring-help" className="text-[13px] text-muted-foreground">
+              Este turno lo reservás igual. El club te avisa por WhatsApp si te lo deja fijo.
+            </span>
+          </span>
+        </label>
 
         <p className="flex items-center gap-2 text-sm">
           <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden />

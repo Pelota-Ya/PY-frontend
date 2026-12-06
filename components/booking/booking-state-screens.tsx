@@ -3,6 +3,7 @@
 import { Hourglass } from 'lucide-react';
 import { ButtonLink, Card } from '@/components/ui-pasto';
 import { CancelSection, ClubPhoneLink } from '@/components/booking/cancel-section';
+import { RecurringRequestNote } from '@/components/booking/recurring-request-note';
 import { formatDayLong, formatDayShort, formatTime, localDate, courtLabel } from '@/lib/format';
 import type { PublicBooking } from '@/lib/types/public';
 
@@ -22,7 +23,8 @@ export function PendingScreen({ b, token }: { b: PublicBooking; token: string })
           {b.club.name} confirma las reservas nuevas antes de darlas por hechas.
         </p>
       </div>
-      <div className="mt-6 px-5">
+      <div className="mt-6 flex flex-col gap-3 px-5">
+        <RecurringRequestNote b={b} />
         <Card className="p-4 text-sm" role="status">
           <p>Dejá esta página abierta o guardá el link: se actualiza sola cuando el club responda.</p>
           {b.approvalExpiresAt && (

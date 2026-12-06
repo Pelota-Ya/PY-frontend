@@ -62,6 +62,8 @@ export interface PublicBooking {
   cancelledBy: 'customer' | 'club' | 'system' | null;
   /** Si el club la aprobó a mano (estaba pendiente). */
   approvedAt: string | null;
+  /** Pidió este horario todas las semanas: pendiente, aprobado (ya es turno fijo) o no aprobado por el club. */
+  recurringRequest: 'pending' | 'approved' | 'rejected' | null;
   court: { id: string; name: string; sportCode: string; sportName: string };
   club: {
     name: string;

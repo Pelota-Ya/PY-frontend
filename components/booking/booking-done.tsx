@@ -4,6 +4,7 @@ import { CalendarPlus, Check, MessageCircle, Navigation } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { CancelledScreen, PendingScreen } from '@/components/booking/booking-state-screens';
 import { CancelSection } from '@/components/booking/cancel-section';
+import { RecurringRequestNote } from '@/components/booking/recurring-request-note';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBooking } from '@/hooks/use-public-data';
 import { bookingScreen } from '@/lib/booking-status';
@@ -48,7 +49,8 @@ function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew
         </p>
       </div>
 
-      <div className="mt-6 px-5">
+      <div className="mt-6 flex flex-col gap-3 px-5">
+        <RecurringRequestNote b={b} />
         <Card className="px-4 py-1.5 text-foreground">
           {[
             [b.club.playersChooseCourt ? 'Cancha' : 'Deporte', courtLabel(b)],

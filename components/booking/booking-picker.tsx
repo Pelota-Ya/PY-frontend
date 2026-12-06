@@ -111,6 +111,7 @@ export function BookingPicker({ slug }: { slug: string }) {
               options={options}
               timezone={c.timezone}
               selected={selected?.startsAt ?? null}
+              clubPhone={c.phone}
               // Se escriben también deporte y fecha: si quedaron los valores por defecto, la URL no los tenía.
               onSelect={(o) =>
                 p.set({ deporte: sport, fecha: date, hora: o.startsAt, cancha: o.free[0]?.courtId ?? null })

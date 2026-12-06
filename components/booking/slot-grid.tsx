@@ -10,6 +10,8 @@ const slotVariants = cva(
         free: 'border-slot-free-border bg-slot-free text-slot-free-fg',
         taken: 'cursor-not-allowed border-slot-taken bg-slot-taken text-slot-taken-fg line-through',
         selected: 'border-slot-selected bg-slot-selected text-slot-selected-fg',
+        // Libre, pero ya no se reserva online (empieza muy encima): se reserva llamando.
+        soon: 'border-dashed border-slot-free-border bg-card text-foreground',
       },
     },
   },
@@ -23,11 +25,14 @@ export function SlotGrid({
   timezone,
   selected,
   onSelect,
+  clubPhone,
 }: {
   options: TimeOption[];
   timezone: string;
   selected: string | null;
   onSelect: (o: TimeOption) => void;
+  /** Para los horarios que empiezan muy encima: tocarlos llama al club. */
+  clubPhone: string | null;
 }) {
   return (
     <div aria-live="polite">
@@ -43,6 +48,8 @@ export function SlotGrid({
             </SectionLabel>
             <div className="grid grid-cols-3 gap-2">
               {list.map((o) => {
+                if (o.free.length === 0 && o.soon)
+                  return <SoonSlot key={o.startsAt} time={formatTime(o.startsAt, timezone)} phone={clubPhone} />;
                 const taken = o.free.length === 0;
                 const isSel = o.startsAt === selected;
                 const time = formatTime(o.startsAt, timezone);
@@ -77,6 +84,23 @@ export function SlotGrid({
           </section>
         );
       })}
+    </div>
+  );
+}
+
+/** Horario libre que ya no se reserva online (empieza en menos de la anticipación del club): un toque y llama. */
+function SoonSlot({ time, phone }: { time: string; phone: string | null }) {
+  const label = <small className="font-sans text-xs font-medium text-muted-foreground">Llamá al club</small>;
+  const aria = `${time}, empieza en un rato: reservalo llamando al club`;
+  return phone ? (
+    <a href={`tel:${phone}`} aria-label={aria} className={slotVariants({ state: 'soon' })}>
+      {time}
+      {label}
+    </a>
+  ) : (
+    <div role="note" aria-label={aria} className={slotVariants({ state: 'soon' })}>
+      {time}
+      {label}
     </div>
   );
 }

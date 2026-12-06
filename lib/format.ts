@@ -92,6 +92,8 @@ export interface TimeOption {
   free: { courtId: string; courtName: string; endsAt: string; price: number }[];
   /** Canchas que a esa hora están reservadas o bloqueadas por el club: se muestran en gris. */
   taken: { courtId: string; courtName: string }[];
+  /** Ninguna libre online, pero alguna está libre y empieza muy encima de la hora: "Llamá al club". */
+  soon: boolean;
   minPrice: number;
 }
 
@@ -106,11 +108,13 @@ export function groupByTime(day: DayAvailability): TimeOption[] {
           period: periodOf(s.startsAt, day.timezone),
           free: [],
           taken: [],
+          soon: false,
           minPrice: s.price,
         } satisfies TimeOption);
       opt.minPrice = Math.min(opt.minPrice, s.price);
       if (s.available) opt.free.push({ courtId: court.id, courtName: court.name, endsAt: s.endsAt, price: s.price });
-      else opt.taken.push({ courtId: court.id, courtName: court.name });
+      else if (s.unavailable === 'too_soon') opt.soon = true;
+      else if (s.unavailable !== 'past') opt.taken.push({ courtId: court.id, courtName: court.name });
       map.set(s.startsAt, opt);
     }
   }

@@ -1,4 +1,4 @@
-import type { DayAvailability } from '@/lib/types/public';
+import type { DayAvailability, PublicBooking } from '@/lib/types/public';
 
 const priceFmt = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
 
@@ -97,7 +97,11 @@ export interface TimeOption {
   minPrice: number;
 }
 
-export function groupByTime(day: DayAvailability): TimeOption[] {
+/**
+ * Horarios con sus canchas libres. `chooseCourt` false: el club asigna la primera libre, así que el precio a mostrar
+ * es el de esa cancha y no el más barato (que el jugador no puede elegir).
+ */
+export function groupByTime(day: DayAvailability, chooseCourt = true): TimeOption[] {
   const map = new Map<string, TimeOption>();
   for (const court of day.courts) {
     for (const s of court.slots) {
@@ -118,10 +122,15 @@ export function groupByTime(day: DayAvailability): TimeOption[] {
       map.set(s.startsAt, opt);
     }
   }
-  return [...map.values()].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return [...map.values()]
+    .map((o) => (chooseCourt || !o.free[0] ? o : { ...o, minPrice: o.free[0].price }))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
 /** "60 min", "90 min" (como en los diseños). */
 export function formatDuration(minutes: number): string {
   return `${minutes} min`;
 }
+
+/** Cómo se nombra el turno ante el jugador: la cancha, o el deporte si el club asigna la cancha él. */
+export const courtLabel = (b: PublicBooking) => (b.club.playersChooseCourt ? b.court.name : b.court.sportName);

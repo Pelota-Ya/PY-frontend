@@ -1,3 +1,4 @@
+import { courtLabel } from '@/lib/format';
 import type { PublicBooking } from '@/lib/types/public';
 
 const icsDate = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -14,7 +15,7 @@ export function bookingIcs(b: PublicBooking): string {
     `DTSTAMP:${icsDate(new Date().toISOString())}`,
     `DTSTART:${icsDate(b.startsAt)}`,
     `DTEND:${icsDate(b.endsAt)}`,
-    `SUMMARY:${esc(`${b.court.name} · ${b.club.name}`)}`,
+    `SUMMARY:${esc(`${courtLabel(b)} · ${b.club.name}`)}`,
     `LOCATION:${esc(b.club.address)}`,
     `DESCRIPTION:${esc(`Código ${b.code ?? ''}`)}`,
     'END:VEVENT',

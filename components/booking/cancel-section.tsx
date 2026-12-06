@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Button, Card } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
 import { canCancelOnline } from '@/lib/booking-status';
-import { formatDayShort, formatTime, localDate } from '@/lib/format';
+import { formatDayShort, formatTime, localDate, courtLabel } from '@/lib/format';
 import { bookingsService } from '@/lib/services/public.service';
 import type { PublicBooking } from '@/lib/types/public';
 
@@ -84,7 +84,7 @@ export function CancelSection({
                 ¿Cancelar tu {what}?
               </h2>
               <p className="text-sm text-muted-foreground">
-                {formatDayShort(localDate(b.startsAt, tz))} a las {formatTime(b.startsAt, tz)} · {b.court.name}. El
+                {formatDayShort(localDate(b.startsAt, tz))} a las {formatTime(b.startsAt, tz)} · {courtLabel(b)}. El
                 horario queda libre para otro equipo.
               </p>
             </div>

@@ -26,7 +26,7 @@ export function BookingPicker({ slug }: { slug: string }) {
   const sportName = c.sports.find((s) => s.code === sport)?.name ?? '';
   // Los horarios que ya empezaron no se ofrecen (si no, aparecen como "Ocupado" y confunden).
   const now = Date.now();
-  const allOptions = day.data ? groupByTime(day.data) : [];
+  const allOptions = day.data ? groupByTime(day.data, c.playersChooseCourt) : [];
   const options = allOptions.filter((o) => new Date(o.startsAt).getTime() > now);
   const selected = options.find((o) => o.startsAt === p.time) ?? null;
   const court = selected?.free.find((f) => f.courtId === p.court) ?? selected?.free[0] ?? null;
@@ -119,7 +119,7 @@ export function BookingPicker({ slug }: { slug: string }) {
             />
           </div>
         )}
-        {selected && (
+        {selected && c.playersChooseCourt && (
           <div className="mt-5">
             <p className="mb-2 text-sm font-semibold">Cancha</p>
             <div className="flex flex-wrap gap-2">
@@ -157,7 +157,7 @@ export function BookingPicker({ slug }: { slug: string }) {
                   {formatTime(selected.startsAt, c.timezone)}
                 </p>
                 <p className="text-[13px] text-muted-foreground">
-                  {court.courtName}
+                  {c.playersChooseCourt ? court.courtName : sportName}
                   {slotMinutes ? ` · ${formatDuration(slotMinutes)}` : ''}
                 </p>
               </div>

@@ -2,6 +2,7 @@
 
 import { CalendarPlus, Check, MessageCircle, Navigation } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { BackToClub } from '@/components/booking/back-to-club';
 import { CancelledScreen, PendingScreen } from '@/components/booking/booking-state-screens';
 import { CancelSection } from '@/components/booking/cancel-section';
 import { RecurringRequestNote } from '@/components/booking/recurring-request-note';
@@ -32,7 +33,8 @@ function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew
 
   return (
     <main className="min-h-dvh bg-primary pb-10 text-primary-foreground">
-      <div className="flex flex-col items-center px-6 pt-[max(3rem,env(safe-area-inset-top))] text-center">
+      <BackToClub slug={b.club.slug} clubName={b.club.name} tone="onPrimary" />
+      <div className="flex flex-col items-center px-6 pt-4 text-center">
         <div className="grid size-[92px] place-items-center rounded-full bg-accent text-accent-foreground">
           <Check className="size-11" strokeWidth={3} aria-hidden />
         </div>

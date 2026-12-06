@@ -2,6 +2,7 @@
 
 import { Hourglass } from 'lucide-react';
 import { ButtonLink, Card } from '@/components/ui-pasto';
+import { BackToClub } from '@/components/booking/back-to-club';
 import { CancelSection, ClubPhoneLink } from '@/components/booking/cancel-section';
 import { RecurringRequestNote } from '@/components/booking/recurring-request-note';
 import { formatDayLong, formatDayShort, formatTime, localDate, courtLabel } from '@/lib/format';
@@ -13,7 +14,8 @@ export function PendingScreen({ b, token }: { b: PublicBooking; token: string })
   const date = localDate(b.startsAt, tz);
   return (
     <main className="min-h-dvh pb-10">
-      <div className="flex flex-col items-center px-6 pt-[max(3rem,env(safe-area-inset-top))] text-center">
+      <BackToClub slug={b.club.slug} clubName={b.club.name} tone="light" />
+      <div className="flex flex-col items-center px-6 pt-4 text-center">
         <div className="grid size-[92px] place-items-center rounded-full bg-secondary text-primary">
           <Hourglass className="size-11" aria-hidden />
         </div>

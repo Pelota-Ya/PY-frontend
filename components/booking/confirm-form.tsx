@@ -201,7 +201,6 @@ export function ConfirmForm({ slug }: { slug: string }) {
             type="checkbox"
             checked={wantsRecurring}
             onChange={(e) => setWantsRecurring(e.target.checked)}
-            aria-describedby="recurring-help"
             className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
           />
           <span className="flex flex-col gap-0.5">
@@ -209,7 +208,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
               Quiero este horario todas las semanas ({weekdayPlural(p.time, c.timezone)} a las{' '}
               {formatTime(p.time, c.timezone)})
             </span>
-            <span id="recurring-help" className="text-[13px] text-muted-foreground">
+            <span className="text-[13px] text-muted-foreground">
               Este turno lo reservás igual. El club te avisa por WhatsApp si te lo deja fijo.
             </span>
           </span>

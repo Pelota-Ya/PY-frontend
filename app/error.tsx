@@ -4,21 +4,20 @@ import { useEffect } from 'react';
 import { Button, ButtonLink } from '@/components/ui-pasto';
 
 /**
- * Error inesperado en cualquier pantalla del jugador (no los errores conocidos de la API, que cada pantalla muestra).
- * Casi siempre es la conexión del celular: se ofrece reintentar sin perder la URL (día y horario elegidos).
+ * Error inesperado al dibujar una pantalla del jugador (los errores conocidos de la API los muestra cada pantalla).
+ * "Probá de nuevo" recarga la página: `reset()` solo redibuja con los mismos datos guardados que fallaron. Recargar
+ * conserva la URL (día y horario elegidos) y también sirve si no bajó una parte de la app con mala señal.
  */
-export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorPage({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
 
   return (
-    <main className="flex min-h-dvh flex-col justify-center gap-4 p-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-6">
       <h1 className="text-4xl font-bold">Algo salió mal</h1>
-      <p className="text-muted-foreground">
-        No pudimos cargar esta pantalla. Revisá tu conexión y probá de nuevo. Si sigue sin andar, escribile al club.
-      </p>
-      <Button onClick={reset}>Probá de nuevo</Button>
+      <p className="text-muted-foreground">No pudimos cargar esta pantalla. Revisá tu conexión y probá de nuevo.</p>
+      <Button onClick={() => window.location.reload()}>Probá de nuevo</Button>
       <ButtonLink href="/" variant="ghost">
         Ir a Cancha Ya
       </ButtonLink>

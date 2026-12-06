@@ -19,6 +19,8 @@ export interface PublicClub {
   timezone: string;
   cancellationHours: number;
   bookingWindowDays: number;
+  /** Si es false, el jugador elige deporte y horario; la API asigna la cancha y no se le muestra. */
+  playersChooseCourt: boolean;
   /** Hoy en la zona del club, YYYY-MM-DD. */
   today: string;
   sports: { code: string; name: string }[];
@@ -60,8 +62,15 @@ export interface PublicBooking {
   cancelledBy: 'customer' | 'club' | 'system' | null;
   /** Si el club la aprobó a mano (estaba pendiente). */
   approvedAt: string | null;
-  court: { id: string; name: string; sportCode: string };
-  club: { name: string; slug: string; address: string; phone: string | null; timezone: string };
+  court: { id: string; name: string; sportCode: string; sportName: string };
+  club: {
+    name: string;
+    slug: string;
+    address: string;
+    phone: string | null;
+    timezone: string;
+    playersChooseCourt: boolean;
+  };
 }
 
 export interface CreatedBooking extends PublicBooking {

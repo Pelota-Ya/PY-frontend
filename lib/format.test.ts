@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatDayShort, formatPrice, formatTime, groupByTime, localDate, periodOf } from './format';
-import type { DayAvailability } from './types/public';
+import { courtLabel, formatDayShort, formatPrice, formatTime, groupByTime, localDate, periodOf } from './format';
+import type { DayAvailability, PublicBooking } from './types/public';
 
 const TZ = 'America/Argentina/Buenos_Aires';
 
@@ -127,4 +127,32 @@ describe('groupByTime', () => {
   });
 
   it('el precio mínimo considera todas las canchas', () => expect(groupByTime(day)[0].minPrice).toBe(36000));
+});
+
+describe('precio y nombre cuando el club asigna la cancha', () => {
+  const day: DayAvailability = {
+    date: '2026-12-01',
+    timezone: TZ,
+    courts: [45000, 30000].map((price, i) => ({
+      id: `c${i + 1}`,
+      name: `Cancha ${i + 1}`,
+      sportCode: 'futbol5',
+      slotMinutes: 60,
+      slots: [{ startsAt: '2026-12-02T00:00:00.000Z', endsAt: '2026-12-02T01:00:00.000Z', price, available: true }],
+    })),
+  };
+
+  it('si el jugador elige, muestra el más barato; si no, el de la primera libre (lo que se cobra)', () => {
+    expect(groupByTime(day)[0].minPrice).toBe(30000);
+    expect(groupByTime(day, false)[0].minPrice).toBe(45000);
+  });
+
+  it('nombra el turno por la cancha o por el deporte', () => {
+    const b = {
+      court: { name: 'Cancha 2', sportName: 'Fútbol 5' },
+      club: { playersChooseCourt: false },
+    } as PublicBooking;
+    expect(courtLabel(b)).toBe('Fútbol 5');
+    expect(courtLabel({ ...b, club: { ...b.club, playersChooseCourt: true } })).toBe('Cancha 2');
+  });
 });

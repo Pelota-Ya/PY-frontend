@@ -8,7 +8,7 @@ import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBooking } from '@/hooks/use-public-data';
 import { bookingScreen } from '@/lib/booking-status';
 import { bookingIcs } from '@/lib/calendar';
-import { formatDayLong, formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
+import { formatDayLong, formatDayShort, formatPrice, formatTime, localDate, courtLabel } from '@/lib/format';
 import type { PublicBooking } from '@/lib/types/public';
 
 export function BookingDone({ token }: { token: string }) {
@@ -26,7 +26,7 @@ export function BookingDone({ token }: { token: string }) {
 function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew: boolean }) {
   const tz = b.club.timezone;
   const date = localDate(b.startsAt, tz);
-  const shareText = `Reservé ${b.court.name} en ${b.club.name} · ${formatDayShort(date)} ${formatTime(b.startsAt, tz)}. ¡Nos vemos!`;
+  const shareText = `Reservé ${courtLabel(b)} en ${b.club.name} · ${formatDayShort(date)} ${formatTime(b.startsAt, tz)}. ¡Nos vemos!`;
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.club.address)}`;
 
   return (
@@ -51,7 +51,7 @@ function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew
       <div className="mt-6 px-5">
         <Card className="px-4 py-1.5 text-foreground">
           {[
-            ['Cancha', b.court.name],
+            [b.club.playersChooseCourt ? 'Cancha' : 'Deporte', courtLabel(b)],
             ['Horario', `${formatTime(b.startsAt, tz)} – ${formatTime(b.endsAt, tz)}`],
             ['A pagar en el club', b.price !== null ? formatPrice(b.price) : '—'],
             ['Código', b.code ?? '—'],

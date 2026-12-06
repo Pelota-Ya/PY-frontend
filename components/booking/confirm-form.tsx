@@ -63,7 +63,10 @@ export function ConfirmForm({ slug }: { slug: string }) {
   }
   const c = club.data;
   const option = day.data ? groupByTime(day.data).find((o) => o.startsAt === p.time) : undefined;
-  const court = option?.free.find((f) => f.courtId === p.court);
+  // Si el club asigna la cancha, que se haya ocupado la del link no importa: sirve cualquier libre a esa hora.
+  const court =
+    option?.free.find((f) => f.courtId === p.court) ?? (c?.playersChooseCourt ? undefined : option?.free[0]);
+  const sportName = c?.sports.find((s) => s.code === p.sport)?.name ?? '';
   if (!c || !date || !p.time || !court) {
     return (
       <main className="flex flex-col gap-4 p-5">
@@ -93,7 +96,22 @@ export function ConfirmForm({ slug }: { slug: string }) {
       router.push(`/${slug}/reserva/${b.manageToken}?nueva=1`);
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', 'Algo salió mal. Probá de nuevo.'));
-      if (err instanceof ApiError && err.code === 'SLOT_TAKEN') void day.refetch();
+      if (err instanceof ApiError && err.code === 'SLOT_TAKEN') {
+        const fresh = await day.refetch();
+        // El club asigna la cancha: si queda otra libre, el horario no se perdió. Puede costar distinto: se avisa.
+        const left =
+          !c?.playersChooseCourt && fresh.data
+            ? groupByTime(fresh.data, false).find((o) => o.startsAt === p.time)?.free[0]
+            : undefined;
+        if (left)
+          setError(
+            new ApiError(
+              409,
+              'COURT_CHANGED',
+              `Se ocupó la cancha que te tocaba, pero queda otra a ${formatPrice(left.price)}. Tocá «Confirmar turno» para reservarla.`,
+            ),
+          );
+      }
       captcha.reset(); // el token ya se usó: cada intento necesita uno nuevo
       setSending(false);
     }
@@ -117,7 +135,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
       <Card className="border-slot-free-border bg-secondary px-4 py-1">
         {[
           ['Cuándo', `${formatDayLong(localDate(p.time, c.timezone))} · ${formatTime(p.time, c.timezone)}`],
-          ['Dónde', `${court.courtName} · ${c.name}`],
+          ['Dónde', `${c.playersChooseCourt ? court.courtName : sportName} · ${c.name}`],
           ['Precio', `${formatPrice(court.price)} en el club`],
         ].map(([k, v]) => (
           <div key={k} className="flex justify-between gap-4 border-b border-dashed border-border py-2.5 last:border-0">
@@ -192,7 +210,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
             {error.code === 'SLOT_TAKEN' && (
               <Link
                 href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
-                className="mt-1 inline-block font-bold text-primary underline"
+                className="mt-1 inline-flex min-h-11 items-center font-bold text-primary underline"
               >
                 Elegir otro horario
               </Link>

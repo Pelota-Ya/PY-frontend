@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
 /** Datos del 410 CLUB_SUSPENDED: el mensaje (con el nombre del club) y su WhatsApp, si lo tiene. */
-export const SUSPENDED_TITLE = 'Reservas online pausadas · Cancha Ya';
+export const SUSPENDED_TITLE = 'Reservas online pausadas · Pelota Ya';
 
 export type Suspended = { message: string; phone: string | null };
 

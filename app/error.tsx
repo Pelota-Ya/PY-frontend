@@ -19,7 +19,7 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
       <p className="text-muted-foreground">No pudimos cargar esta pantalla. Revisá tu conexión y probá de nuevo.</p>
       <Button onClick={() => window.location.reload()}>Probá de nuevo</Button>
       <ButtonLink href="/" variant="ghost">
-        Ir a Cancha Ya
+        Ir a Pelota Ya
       </ButtonLink>
     </main>
   );

@@ -1,14 +1,14 @@
 ---
 name: pwa
-description: Configura y mantiene la PWA de cancha-ya-frontend (manifest, íconos, service worker, instalación en pantalla de inicio, modo offline básico y notificaciones push). Usar al tocar app/manifest, el service worker, íconos, el prompt de instalación o push notifications.
+description: Configura y mantiene la PWA de pelota-ya-frontend (manifest, íconos, service worker, instalación en pantalla de inicio, modo offline básico y notificaciones push). Usar al tocar app/manifest, el service worker, íconos, el prompt de instalación o push notifications.
 ---
 
 # PWA
 
-Objetivo: que el jugador habitual pueda "instalar" Cancha Ya o el club favorito en la pantalla de inicio y que se sienta como una app, sin pasar por las tiendas. Consultar la doc vigente de Next.js para PWA con `context7`.
+Objetivo: que el jugador habitual pueda "instalar" Pelota Ya o el club favorito en la pantalla de inicio y que se sienta como una app, sin pasar por las tiendas. Consultar la doc vigente de Next.js para PWA con `context7`.
 
 ## Manifest (`app/manifest.ts`)
-- `name: 'Cancha Ya'`, `short_name: 'Cancha Ya'`, `display: 'standalone'`, `start_url: '/?source=pwa'`, `lang: 'es-AR'`.
+- `name: 'Pelota Ya'`, `short_name: 'Pelota Ya'`, `display: 'standalone'`, `start_url: '/?source=pwa'`, `lang: 'es-AR'`.
 - `theme_color` y `background_color` desde los tokens del design system.
 - Íconos 192, 512 y `maskable` 512 (con zona segura). Apple: `apple-touch-icon` 180.
 - Opcional por club: `/[slug]` puede exponer su propio manifest para instalar "Club Los Aromos" directo.
@@ -19,7 +19,7 @@ Objetivo: que el jugador habitual pueda "instalar" Cancha Ya o el club favorito 
 - Versionar el SW y limpiar cachés viejas en `activate`.
 
 ## Instalación
-- No mostrar el prompt de instalación en la primera visita. Ofrecerlo **después de una reserva exitosa** ("¿Querés tener Cancha Ya a mano para la próxima?").
+- No mostrar el prompt de instalación en la primera visita. Ofrecerlo **después de una reserva exitosa** ("¿Querés tener Pelota Ya a mano para la próxima?").
 - iOS no tiene `beforeinstallprompt`: mostrar instrucciones (Compartir → Agregar a inicio) solo en Safari iOS.
 
 ## Push (después del MVP)

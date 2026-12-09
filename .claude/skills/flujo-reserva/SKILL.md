@@ -1,6 +1,6 @@
 ---
 name: flujo-reserva
-description: Diseña e implementa el flujo de reserva del jugador en cancha-ya-frontend (perfil del club → día → horario → datos → confirmación → gestión/cancelación) optimizado para mobile, sin cuenta y con manejo de horarios tomados. Usar al tocar cualquier pantalla de /[slug], la grilla de horarios, el formulario de datos o la página de confirmación.
+description: Diseña e implementa el flujo de reserva del jugador en pelota-ya-frontend (perfil del club → día → horario → datos → confirmación → gestión/cancelación) optimizado para mobile, sin cuenta y con manejo de horarios tomados. Usar al tocar cualquier pantalla de /[slug], la grilla de horarios, el formulario de datos o la página de confirmación.
 ---
 
 # Flujo de reserva del jugador

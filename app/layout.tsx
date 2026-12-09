@@ -11,7 +11,7 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: 'Cancha Ya · Reservá tu cancha',
+  title: 'Pelota Ya · Reservá tu cancha',
   description: 'Reservá tu cancha en segundos, sin registrarte.',
 };
 

@@ -9,9 +9,9 @@ export function bookingIcs(b: PublicBooking): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Cancha Ya//ES',
+    'PRODID:-//Pelota Ya//ES',
     'BEGIN:VEVENT',
-    `UID:${b.code ?? b.startsAt}@canchaya.com.ar`,
+    `UID:${b.code ?? b.startsAt}@pelotaya.com.ar`,
     `DTSTAMP:${icsDate(new Date().toISOString())}`,
     `DTSTART:${icsDate(b.startsAt)}`,
     `DTEND:${icsDate(b.endsAt)}`,

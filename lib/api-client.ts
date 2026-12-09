@@ -14,7 +14,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 type ApiInit = RequestInit & { timeoutMs?: number; next?: { revalidate?: number | false; tags?: string[] } };
 
-/** Único punto de acceso HTTP a cancha-ya-api. Funciona en server components y en el navegador. */
+/** Único punto de acceso HTTP a pelota-ya-api. Funciona en server components y en el navegador. */
 export async function api<T>(path: string, { timeoutMs = 10_000, signal, ...init }: ApiInit = {}): Promise<T> {
   if (!API_URL) throw new ApiError(0, 'CONFIG', 'Falta NEXT_PUBLIC_API_URL en el .env.local.');
   const timeout = AbortSignal.timeout(timeoutMs);

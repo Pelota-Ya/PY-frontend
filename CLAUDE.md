@@ -1,8 +1,8 @@
-# CLAUDE.md — cancha-ya-frontend
+# CLAUDE.md — pelota-ya-frontend
 
-Web pública del **jugador**. Es lo que se abre cuando el club responde por WhatsApp "Reservá acá: canchaya.com.ar/club-los-aromos". Leer también el `CLAUDE.md` de la raíz.
+Web pública del **jugador**. Es lo que se abre cuando el club responde por WhatsApp "Reservá acá: pelotaya.com.ar/club-los-aromos". Leer también el `CLAUDE.md` de la raíz.
 
-> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto** (cancha-ya-diseno/design-system): perfil del club, elegir día y horario, confirmar, reserva confirmada con agendar / compartir / cancelar. Pendiente: PWA (manifest, service worker), imagen Open Graph dinámica, E2E en el repo.
+> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto** (pelota-ya-diseno/design-system): perfil del club, elegir día y horario, confirmar, reserva confirmada con agendar / compartir / cancelar. Pendiente: PWA (manifest, service worker), imagen Open Graph dinámica, E2E en el repo.
 
 **Comandos:** `npm run dev` (http://localhost:3000, necesita la API en 3001) · `npm run lint && npm run typecheck && npm test && npm run build`. Componentes base del diseño en `components/ui-pasto.tsx`; formatos (precio, hora en zona del club, agrupar horarios) en `lib/format.ts` con tests.
 
@@ -21,7 +21,7 @@ Next.js 15.5 (App Router, webpack: Turbopack rompe con Tailwind 4.3) + React 19 
 /[slug]/reservar                 Elegir deporte → día → horario (grilla) → (cancha si hay varias)
 /[slug]/reservar/confirmar       Nombre + teléfono + resumen + política de cancelación
 /[slug]/reserva/[token]          Confirmación / gestión: ver, agendar, compartir, cancelar
-/                                Landing de Cancha Ya (para clubes que quieran sumarse)
+/                                Landing de Pelota Ya (para clubes que quieran sumarse)
 ```
 
 El estado de la selección (día, horario, cancha) vive en la **URL** (`?fecha=2026-12-02&hora=21:00&cancha=…`): se puede compartir, volver atrás funciona y un refresh no pierde nada.

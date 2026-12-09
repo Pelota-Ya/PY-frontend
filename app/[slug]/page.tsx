@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${club.name} · Reservá tu cancha`,
     description: `Reservá ${sports} en ${club.name}, ${club.city}. Elegí día y horario en segundos, sin registrarte.`,
-    openGraph: { type: 'website', locale: 'es_AR', siteName: 'Cancha Ya' },
+    openGraph: { type: 'website', locale: 'es_AR', siteName: 'Pelota Ya' },
     alternates: { canonical: `/${club.slug}` },
   };
 }

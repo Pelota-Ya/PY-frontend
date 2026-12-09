@@ -4,24 +4,32 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
+import { useTurnstile } from '@/hooks/use-turnstile';
 import { ApiError } from '@/lib/api-client';
 import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
 import { forgetPlayer, loadPlayer, savePlayer } from '@/lib/remember-player';
+import { dayOfSlot } from '@/lib/booking-query';
+import { weekdayPlural } from '@/lib/recurring-request';
 import { bookingsService } from '@/lib/services/public.service';
 
 export function ConfirmForm({ slug }: { slug: string }) {
   const router = useRouter();
   const p = useBookingParams();
   const club = useClub(slug);
-  const day = useAvailability(slug, p.date, p.sport);
+  // El día sale de la hora elegida (en la zona del club): no depende de que la URL traiga "fecha".
+  const date = p.time && club.data ? dayOfSlot(p.time, club.data.timezone) : null;
+  const day = useAvailability(slug, date, p.sport);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [remembered, setRemembered] = useState(false);
+  const [wantsRecurring, setWantsRecurring] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const captcha = useTurnstile();
 
   useEffect(() => {
     const saved = loadPlayer();
@@ -36,6 +44,9 @@ export function ConfirmForm({ slug }: { slug: string }) {
   if (club.isLoading || day.isLoading) return <p className="p-5 text-muted-foreground">Cargando…</p>;
   // Un error de red NO es "alguien lo reservó": se muestra tal cual, con reintentar.
   const loadError = club.error ?? (day.data ? null : day.error);
+  // Suspendido al abrir la pantalla o justo al confirmar: mismo aviso, con el WhatsApp para reservar igual.
+  const suspended = suspendedFrom(club.error) ?? suspendedFrom(error);
+  if (suspended) return <ClubSuspended {...suspended} withTitle />;
   if (loadError) {
     return (
       <main role="alert" className="flex flex-col gap-4 p-5">
@@ -54,13 +65,16 @@ export function ConfirmForm({ slug }: { slug: string }) {
   }
   const c = club.data;
   const option = day.data ? groupByTime(day.data).find((o) => o.startsAt === p.time) : undefined;
-  const court = option?.free.find((f) => f.courtId === p.court);
-  if (!c || !p.date || !p.time || !court) {
+  // Si el club asigna la cancha, que se haya ocupado la del link no importa: sirve cualquier libre a esa hora.
+  const court =
+    option?.free.find((f) => f.courtId === p.court) ?? (c?.playersChooseCourt ? undefined : option?.free[0]);
+  const sportName = c?.sports.find((s) => s.code === p.sport)?.name ?? '';
+  if (!c || !date || !p.time || !court) {
     return (
       <main className="flex flex-col gap-4 p-5">
         <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
         <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
-        <ButtonLink href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${p.date ?? ''}`}>
+        <ButtonLink href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}>
           Ver horarios libres
         </ButtonLink>
       </main>
@@ -69,16 +83,39 @@ export function ConfirmForm({ slug }: { slug: string }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (sending || !court || !p.time) return;
+    if (sending || !court || !p.time || !captcha.token) return;
     setSending(true);
     setError(null);
     try {
-      const b = await bookingsService.create(slug, { courtId: court.courtId, startsAt: p.time, name, phone });
+      const b = await bookingsService.create(slug, {
+        courtId: court.courtId,
+        startsAt: p.time,
+        name,
+        phone,
+        turnstileToken: captcha.token,
+        wantsRecurring,
+      });
       savePlayer({ name, phone });
       router.push(`/${slug}/reserva/${b.manageToken}?nueva=1`);
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', 'Algo salió mal. Probá de nuevo.'));
-      if (err instanceof ApiError && err.code === 'SLOT_TAKEN') void day.refetch();
+      if (err instanceof ApiError && err.code === 'SLOT_TAKEN') {
+        const fresh = await day.refetch();
+        // El club asigna la cancha: si queda otra libre, el horario no se perdió. Puede costar distinto: se avisa.
+        const left =
+          !c?.playersChooseCourt && fresh.data
+            ? groupByTime(fresh.data, false).find((o) => o.startsAt === p.time)?.free[0]
+            : undefined;
+        if (left)
+          setError(
+            new ApiError(
+              409,
+              'COURT_CHANGED',
+              `Se ocupó la cancha que te tocaba, pero queda otra a ${formatPrice(left.price)}. Tocá «Confirmar turno» para reservarla.`,
+            ),
+          );
+      }
+      captcha.reset(); // el token ya se usó: cada intento necesita uno nuevo
       setSending(false);
     }
   }
@@ -91,7 +128,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
         <Link
           href={backHref}
           aria-label="Volver a los horarios"
-          className="grid size-[42px] place-items-center rounded-xl border bg-card"
+          className="grid size-11 place-items-center rounded-xl border bg-card"
         >
           <ArrowLeft className="size-5" />
         </Link>
@@ -101,7 +138,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
       <Card className="border-slot-free-border bg-secondary px-4 py-1">
         {[
           ['Cuándo', `${formatDayLong(localDate(p.time, c.timezone))} · ${formatTime(p.time, c.timezone)}`],
-          ['Dónde', `${court.courtName} · ${c.name}`],
+          ['Dónde', `${c.playersChooseCourt ? court.courtName : sportName} · ${c.name}`],
           ['Precio', `${formatPrice(court.price)} en el club`],
         ].map(([k, v]) => (
           <div key={k} className="flex justify-between gap-4 border-b border-dashed border-border py-2.5 last:border-0">
@@ -159,6 +196,24 @@ export function ConfirmForm({ slug }: { slug: string }) {
           </button>
         )}
 
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius)] border-[1.5px] bg-card p-3.5">
+          <input
+            type="checkbox"
+            checked={wantsRecurring}
+            onChange={(e) => setWantsRecurring(e.target.checked)}
+            className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold">
+              Quiero este horario todas las semanas ({weekdayPlural(p.time, c.timezone)} a las{' '}
+              {formatTime(p.time, c.timezone)})
+            </span>
+            <span className="text-[13px] text-muted-foreground">
+              Este turno lo reservás igual. El club te avisa por WhatsApp si te lo deja fijo.
+            </span>
+          </span>
+        </label>
+
         <p className="flex items-center gap-2 text-sm">
           <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden />
           Podés cancelar sin cargo hasta el {formatDayShort(localDate(limit.toISOString(), c.timezone))} a las{' '}
@@ -168,10 +223,15 @@ export function ConfirmForm({ slug }: { slug: string }) {
         {error && (
           <div role="alert" className="rounded-[var(--radius)] border border-destructive/30 bg-card p-3.5 text-sm">
             <p>{error.message}</p>
+            {error.code === 'TOO_MANY_BOOKINGS' && c.phone && (
+              <a href={`tel:${c.phone}`} className="mt-1 inline-block font-bold text-primary underline">
+                Llamar al club ({c.phone})
+              </a>
+            )}
             {error.code === 'SLOT_TAKEN' && (
               <Link
-                href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${p.date}`}
-                className="mt-1 inline-block font-bold text-primary underline"
+                href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
+                className="mt-1 inline-flex min-h-11 items-center font-bold text-primary underline"
               >
                 Elegir otro horario
               </Link>
@@ -179,8 +239,27 @@ export function ConfirmForm({ slug }: { slug: string }) {
           </div>
         )}
 
-        <Button type="submit" disabled={sending}>
-          {sending ? 'Reservando…' : 'Confirmar turno'}
+        {/* Captcha invisible: solo aparece si Cloudflare necesita que el jugador confirme que es una persona. */}
+        <div ref={captcha.containerRef} className="empty:hidden" />
+        {captcha.status === 'error' && (
+          <div role="alert" className="text-sm text-destructive">
+            <p>No pudimos cargar la verificación de seguridad. Revisá tu conexión y probá de nuevo.</p>
+            {captcha.available && (
+              <button type="button" className="mt-1 font-bold underline" onClick={captcha.retry}>
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
+
+        <Button type="submit" disabled={sending || !captcha.token}>
+          {sending
+            ? 'Reservando…'
+            : captcha.token
+              ? 'Confirmar turno'
+              : captcha.status === 'error'
+                ? 'Verificación no disponible'
+                : 'Verificando…'}
         </Button>
       </form>
     </main>

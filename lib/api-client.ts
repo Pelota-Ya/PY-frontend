@@ -3,6 +3,8 @@ export class ApiError extends Error {
     public status: number,
     public code: string,
     message: string,
+    /** Datos para resolver el error, cuando la API los manda (por ejemplo, el WhatsApp de un club suspendido). */
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -30,7 +32,12 @@ export async function api<T>(path: string, { timeoutMs = 10_000, signal, ...init
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, body.code ?? 'UNKNOWN', body.message ?? 'Algo salió mal. Probá de nuevo.');
+    throw new ApiError(
+      res.status,
+      body.code ?? 'UNKNOWN',
+      body.message ?? 'Algo salió mal. Probá de nuevo.',
+      typeof body.details === 'object' && body.details !== null ? body.details : undefined,
+    );
   }
   return (await res.json()) as T;
 }

@@ -19,6 +19,8 @@ export interface PublicClub {
   timezone: string;
   cancellationHours: number;
   bookingWindowDays: number;
+  /** Si es false, el jugador elige deporte y horario; la API asigna la cancha y no se le muestra. */
+  playersChooseCourt: boolean;
   /** Hoy en la zona del club, YYYY-MM-DD. */
   today: string;
   sports: { code: string; name: string }[];
@@ -30,6 +32,11 @@ export interface Slot {
   endsAt: string;
   price: number;
   available: boolean;
+  /**
+   * null si se puede reservar. taken: ocupado. past: ya empezó. too_soon: libre, pero empieza antes de la
+   * anticipación mínima del club (se reserva llamando). Opcional por compatibilidad: sin motivo = ocupado.
+   */
+  unavailable?: 'taken' | 'past' | 'too_soon' | null;
 }
 
 export interface DayAvailability {
@@ -40,14 +47,32 @@ export interface DayAvailability {
 
 export interface PublicBooking {
   code: string | null;
-  status: 'confirmed' | 'cancelled' | 'no_show' | 'completed';
+  /** pending_approval: el club pidió aprobar las reservas de números nuevos. Ocupa el horario igual. */
+  status: 'confirmed' | 'pending_approval' | 'cancelled' | 'no_show' | 'completed';
   startsAt: string;
   endsAt: string;
   price: number | null;
   customerName: string | null;
   cancellableUntil: string;
-  court: { id: string; name: string; sportCode: string };
-  club: { name: string; slug: string; address: string; phone: string | null; timezone: string };
+  /** Solo si está pendiente: si el club no la aprueba antes de esta hora, se cancela sola. */
+  approvalExpiresAt: string | null;
+  /** approval_expired: el club no la confirmó a tiempo. */
+  cancelReason: 'approval_expired' | null;
+  /** Quién la canceló (null si no está cancelada). */
+  cancelledBy: 'customer' | 'club' | 'system' | null;
+  /** Si el club la aprobó a mano (estaba pendiente). */
+  approvedAt: string | null;
+  /** Pidió este horario todas las semanas: pendiente, aprobado (ya es turno fijo) o no aprobado por el club. */
+  recurringRequest: 'pending' | 'approved' | 'rejected' | null;
+  court: { id: string; name: string; sportCode: string; sportName: string };
+  club: {
+    name: string;
+    slug: string;
+    address: string;
+    phone: string | null;
+    timezone: string;
+    playersChooseCourt: boolean;
+  };
 }
 
 export interface CreatedBooking extends PublicBooking {

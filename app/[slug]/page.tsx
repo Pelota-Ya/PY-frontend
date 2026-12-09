@@ -7,21 +7,26 @@ import { BottomBar, ButtonLink, Card, SectionLabel } from '@/components/ui-pasto
 import { ApiError } from '@/lib/api-client';
 import { formatDuration, formatPrice, formatTime, groupByTime } from '@/lib/format';
 import { availabilityService, clubsService } from '@/lib/services/public.service';
+import { ClubSuspended, SUSPENDED_TITLE, type Suspended, suspendedFrom } from '@/components/club/club-suspended';
 import type { PublicClub } from '@/lib/types/public';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ deporte?: string }> };
 
-async function loadClub(slug: string): Promise<PublicClub> {
+/** El club, o el aviso de que está suspendido (410: el link es correcto, solo no toma reservas por ahora). */
+async function loadClub(slug: string): Promise<PublicClub | { suspended: Suspended }> {
   try {
     return await clubsService.get(slug);
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 404 || e.status === 410)) notFound();
+    const suspended = suspendedFrom(e);
+    if (suspended) return { suspended };
+    if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const club = await loadClub((await params).slug);
+  if ('suspended' in club) return { title: SUSPENDED_TITLE, robots: { index: false } };
   const sports = club.sports.map((s) => s.name).join(', ');
   return {
     title: `${club.name} · Reservá tu cancha`,
@@ -35,6 +40,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { deporte } = await searchParams;
   const club = await loadClub(slug);
+  if ('suspended' in club) return <ClubSuspended {...club.suspended} />;
   const sport = club.sports.find((s) => s.code === deporte) ?? club.sports[0];
   const courts = club.courts.filter((c) => c.sportCode === sport?.code);
 
@@ -44,7 +50,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
 
   return (
     <main className="min-h-dvh pb-32">
-      <ClubHero club={club} />
+      <ClubHero club={club} sportCode={sport?.code} />
       {sport && <SportLinks slug={slug} sports={club.sports} active={sport.code} />}
 
       <div className="flex flex-col gap-3 px-5">
@@ -105,7 +111,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
           {club.phone && (
             <a
               href={`tel:${club.phone}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold"
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold"
             >
               <Phone className="size-4" aria-hidden /> Llamar
             </a>
@@ -114,7 +120,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${club.address}, ${club.city}`)}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold"
+            className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold"
           >
             <Navigation className="size-4" aria-hidden /> Cómo llegar
           </a>

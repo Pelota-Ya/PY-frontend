@@ -107,18 +107,16 @@ export function BookingPicker({ slug }: { slug: string }) {
           </p>
         )}
         {day.data && (
-          <div className={day.isPlaceholderData ? 'opacity-50' : undefined}>
-            <SlotGrid
-              options={options}
-              timezone={c.timezone}
-              selected={selected?.startsAt ?? null}
-              clubPhone={c.phone}
-              // Se escriben también deporte y fecha: si quedaron los valores por defecto, la URL no los tenía.
-              onSelect={(o) =>
-                p.set({ deporte: sport, fecha: date, hora: o.startsAt, cancha: o.free[0]?.courtId ?? null })
-              }
-            />
-          </div>
+          <SlotGrid
+            options={options}
+            timezone={c.timezone}
+            selected={selected?.startsAt ?? null}
+            clubPhone={c.phone}
+            // Se escriben también deporte y fecha: si quedaron los valores por defecto, la URL no los tenía.
+            onSelect={(o) =>
+              p.set({ deporte: sport, fecha: date, hora: o.startsAt, cancha: o.free[0]?.courtId ?? null })
+            }
+          />
         )}
         {selected && c.playersChooseCourt && (
           <div className="mt-5">

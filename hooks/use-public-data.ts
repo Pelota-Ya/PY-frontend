@@ -10,8 +10,8 @@ export const useAvailability = (slug: string, date: string | null, sport: string
     queryKey: ['availability', slug, date, sport],
     queryFn: ({ signal }) => availabilityService.day(slug, date!, sport ?? undefined, signal),
     enabled: Boolean(date),
-    // Al cambiar de día se ve la grilla anterior atenuada; al cambiar de deporte no (es otra grilla: va el skeleton).
-    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[3] === sport ? prev : undefined),
+    // Sin datos de reemplazo: al cambiar de día o de deporte va el skeleton, no la grilla anterior atenuada (con sol no
+    // se distinguía y se podía tocar un horario del día equivocado).
     refetchOnWindowFocus: true,
   });
 

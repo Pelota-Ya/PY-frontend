@@ -3,6 +3,7 @@
 import { ArrowLeft, Info } from 'lucide-react';
 import Link from 'next/link';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
+import { BookingPickerSkeleton, SlotGridSkeleton } from '@/components/booking/booking-skeletons';
 import { DayStrip } from '@/components/booking/day-strip';
 import { SlotGrid } from '@/components/booking/slot-grid';
 import { BottomBar, ButtonLink, Chip } from '@/components/ui-pasto';
@@ -18,7 +19,7 @@ export function BookingPicker({ slug }: { slug: string }) {
   const date = p.date ?? club.data?.today ?? null;
   const day = useAvailability(slug, date, sport);
 
-  if (club.isLoading) return <p className="p-5 text-muted-foreground">Cargando…</p>;
+  if (club.isLoading) return <BookingPickerSkeleton />;
   const suspended = suspendedFrom(club.error);
   if (suspended) return <ClubSuspended {...suspended} withTitle />;
   if (club.error || !club.data) return <p className="p-5">{club.error?.message ?? 'No encontramos el club.'}</p>;
@@ -85,7 +86,7 @@ export function BookingPicker({ slug }: { slug: string }) {
             </button>
           </p>
         )}
-        {day.isLoading && <p className="mt-6 text-muted-foreground">Buscando horarios…</p>}
+        {day.isLoading && <SlotGridSkeleton />}
         {day.data && options.length === 0 && (
           <p className="mt-6 text-muted-foreground">
             {allOptions.length === 0

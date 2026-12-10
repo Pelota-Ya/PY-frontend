@@ -132,7 +132,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
 
       {sport && courts.length > 0 && (
         <BottomBar>
-          <ButtonLink href={`/${slug}/reservar?deporte=${sport.code}`}>
+          <ButtonLink href={`/${slug}/reservar?deporte=${sport.code}&fecha=${club.today}`}>
             Reservar turno <ArrowRight aria-hidden />
           </ButtonLink>
         </BottomBar>

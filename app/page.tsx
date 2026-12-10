@@ -1,38 +1,95 @@
-import { ButtonLink } from '@/components/ui-pasto';
+import Link from 'next/link';
+import { Suspense } from 'react';
+import { ClubFinder } from '@/components/landing/club-finder';
+import { HowItWorks } from '@/components/landing/how-it-works';
+import { ClubFinderSkeleton } from '@/components/landing/landing-skeleton';
+import { Logo } from '@/components/landing/logo';
+import { clubsService } from '@/lib/services/public.service';
 import { SUPPORT_WHATSAPP, whatsappUrl } from '@/lib/whatsapp';
 
-/** Landing mínima. El jugador casi siempre entra directo al link de su club (pelotaya.com.ar/<club>). */
+/** Landing: buscador de clubes. El título sale enseguida; los clubes llegan después (vienen en otro orden cada vez). */
 export default function Home() {
   const join = whatsappUrl(SUPPORT_WHATSAPP, 'Hola, tengo un club y quiero sumarlo a Pelota Ya.');
   return (
-    <main className="flex min-h-dvh flex-col justify-between bg-primary px-6 pt-[max(4rem,env(safe-area-inset-top))] pb-10 text-primary-foreground">
-      <div>
-        <p className="font-[family-name:var(--font-display)] text-2xl font-extrabold">Pelota Ya</p>
-        <h1 className="mt-10 text-5xl leading-none font-bold">Reservá tu cancha en segundos.</h1>
-        <p className="mt-4 text-lg opacity-90">Sin registrarte. Elegís el día, el horario y listo.</p>
-      </div>
-      <div className="flex flex-col gap-3">
-        <ButtonLink variant="accent" href="/los-aromos">
-          Ver un club de ejemplo
-        </ButtonLink>
-        <p className="text-center text-sm opacity-90">
-          ¿Tenés un club?{' '}
-          {join ? (
-            // py-3 -my-3: área táctil de 44 px sin agrandar el renglón.
-            <a
-              href={join}
-              target="_blank"
-              rel="noreferrer"
-              className="-my-3 inline-block py-3 font-bold underline underline-offset-2"
-            >
-              Escribinos
-            </a>
-          ) : (
-            'Escribinos'
-          )}{' '}
-          para sumarlo.
-        </p>
-      </div>
+    <main className="min-h-dvh">
+      <header className="relative overflow-hidden bg-foreground text-white">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -top-12 -right-20 size-64 rounded-full border-2 border-white/10 lg:size-96"
+        />
+        <div className="relative mx-auto max-w-[1120px] px-5 pt-[max(1rem,env(safe-area-inset-top))] lg:px-10">
+          <nav aria-label="Principal" className="flex h-14 items-center justify-between gap-3 lg:h-[72px]">
+            <Logo className="lg:text-[28px]" />
+            <div className="flex items-center gap-1 lg:gap-4">
+              <a
+                href="#como-funciona"
+                className="hidden h-11 items-center px-2 text-[15px] font-semibold text-white/85 sm:inline-flex"
+              >
+                Cómo funciona
+              </a>
+              <a
+                href={join ?? '#como-funciona'}
+                {...(join ? { target: '_blank', rel: 'noreferrer' } : {})}
+                className="inline-flex h-11 items-center rounded-full bg-white/12 px-4 text-sm font-bold lg:bg-accent lg:text-accent-foreground"
+              >
+                Sumá tu club
+              </a>
+            </div>
+          </nav>
+          <h1 className="mt-6 max-w-[780px] font-[family-name:var(--font-display)] text-[44px] leading-[0.95] font-extrabold lg:mt-8 lg:text-[76px]">
+            Encontrá tu club y <span className="text-accent">reservá</span>
+          </h1>
+          <p className="mt-2 pb-5 text-white/80 lg:text-lg">Sin app y sin crear cuenta.</p>
+        </div>
+      </header>
+
+      <Suspense fallback={<ClubFinderSkeleton />}>
+        <Directory />
+      </Suspense>
+
+      <HowItWorks />
     </main>
+  );
+}
+
+async function Directory() {
+  const result = await clubsService.list().catch(() => null);
+  if (!result) {
+    return (
+      <Notice
+        title="No pudimos cargar los clubes"
+        text="Revisá tu conexión y probá de nuevo."
+        action={
+          <Link
+            href="/"
+            prefetch={false}
+            className="mt-3 inline-flex h-11 items-center font-bold text-primary underline underline-offset-2"
+          >
+            Reintentar
+          </Link>
+        }
+      />
+    );
+  }
+  if (result.clubs.length === 0) {
+    return (
+      <Notice title="Pronto vas a encontrar los clubes acá" text="Estamos sumando los primeros clubes de la zona." />
+    );
+  }
+  return <ClubFinder clubs={result.clubs} />;
+}
+
+function Notice({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) {
+  return (
+    <>
+      <div className="h-7 bg-foreground" />
+      <div className="mx-auto max-w-[1120px] px-5 py-8 lg:px-10">
+        <div role="status" className="rounded-[calc(var(--radius)+4px)] border bg-card p-5">
+          <p className="font-bold">{title}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+          {action}
+        </div>
+      </div>
+    </>
   );
 }

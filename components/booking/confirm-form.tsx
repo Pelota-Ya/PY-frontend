@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
@@ -41,7 +42,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
   }, []);
 
   const backHref = `/${slug}/reservar?${p.query}`;
-  if (club.isLoading || day.isLoading) return <p className="p-5 text-muted-foreground">Cargando…</p>;
+  if (club.isLoading || day.isLoading) return <ConfirmSkeleton />;
   // Un error de red NO es "alguien lo reservó": se muestra tal cual, con reintentar.
   const loadError = club.error ?? (day.data ? null : day.error);
   // Suspendido al abrir la pantalla o justo al confirmar: mismo aviso, con el WhatsApp para reservar igual.
@@ -96,7 +97,8 @@ export function ConfirmForm({ slug }: { slug: string }) {
         wantsRecurring,
       });
       savePlayer({ name, phone });
-      router.push(`/${slug}/reserva/${b.manageToken}?nueva=1`);
+      // replace: "atrás" vuelve a la grilla, no a un formulario de un horario que ya es suyo.
+      router.replace(`/${slug}/reserva/${b.manageToken}?nueva=1`);
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', 'Algo salió mal. Probá de nuevo.'));
       if (err instanceof ApiError && err.code === 'SLOT_TAKEN') {

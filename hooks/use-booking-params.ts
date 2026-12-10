@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback } from 'react';
 
 /**
@@ -9,7 +9,6 @@ import { useCallback } from 'react';
  */
 export function useBookingParams() {
   const params = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const set = useCallback(
@@ -19,9 +18,11 @@ export function useBookingParams() {
         if (v === null) next.delete(k);
         else next.set(k, v);
       }
-      router.replace(`${pathname}?${next}`, { scroll: false });
+      // Historial nativo, no router.replace: no le pide nada al server, así el toque responde al instante y sin
+      // señal no se cae la página (Next mantiene useSearchParams al día con replaceState).
+      window.history.replaceState(null, '', `${pathname}?${next}`);
     },
-    [params, pathname, router],
+    [params, pathname],
   );
 
   return {

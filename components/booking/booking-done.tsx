@@ -3,6 +3,7 @@
 import { CalendarPlus, Check, MessageCircle, Navigation } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { BackToClub } from '@/components/booking/back-to-club';
+import { BookingDoneSkeleton } from '@/components/booking/booking-skeletons';
 import { CancelledScreen, PendingScreen } from '@/components/booking/booking-state-screens';
 import { CancelSection } from '@/components/booking/cancel-section';
 import { RecurringRequestNote } from '@/components/booking/recurring-request-note';
@@ -16,7 +17,7 @@ import type { PublicBooking } from '@/lib/types/public';
 export function BookingDone({ token }: { token: string }) {
   const isNew = useSearchParams().get('nueva') === '1';
   const q = useBooking(token);
-  if (q.isLoading) return <p className="p-5 text-muted-foreground">Cargando tu turno…</p>;
+  if (q.isLoading) return <BookingDoneSkeleton />;
   if (q.error || !q.data) return <p className="p-5">{q.error?.message ?? 'No encontramos esa reserva.'}</p>;
   const b = q.data;
   const screen = bookingScreen(b);

@@ -7,7 +7,7 @@ description: Optimiza cómo se ve y se comparte el link del club en WhatsApp e I
 
 El link es el canal de entrada principal. Una preview linda ("Club Los Aromos · Reservá tu cancha de pádel y fútbol 5") aumenta los toques.
 
-## Metadata por club (`app/[slug]/page.tsx`)
+## Metadata por club (`app/[slug]/(perfil)/page.tsx`)
 ```ts
 export async function generateMetadata({ params }): Promise<Metadata> {
   const club = await clubsService.getPublic(params.slug);

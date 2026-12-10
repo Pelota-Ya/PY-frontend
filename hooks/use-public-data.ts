@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { availabilityService, bookingsService, clubsService } from '@/lib/services/public.service';
 
 export const useClub = (slug: string) => useQuery({ queryKey: ['club', slug], queryFn: () => clubsService.get(slug) });
@@ -10,7 +10,8 @@ export const useAvailability = (slug: string, date: string | null, sport: string
     queryKey: ['availability', slug, date, sport],
     queryFn: ({ signal }) => availabilityService.day(slug, date!, sport ?? undefined, signal),
     enabled: Boolean(date),
-    placeholderData: keepPreviousData,
+    // Al cambiar de día se ve la grilla anterior atenuada; al cambiar de deporte no (es otra grilla: va el skeleton).
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[3] === sport ? prev : undefined),
     refetchOnWindowFocus: true,
   });
 

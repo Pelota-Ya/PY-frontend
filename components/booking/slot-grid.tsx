@@ -3,13 +3,13 @@ import { SectionLabel } from '@/components/ui-pasto';
 import { formatPrice, formatTime, type Period, type TimeOption } from '@/lib/format';
 
 const slotVariants = cva(
-  'flex h-[58px] flex-col items-center justify-center rounded-[var(--radius)] border-[1.5px] font-[family-name:var(--font-display)] text-[19px] font-bold tabular-nums',
+  'flex h-[58px] flex-col items-center justify-center rounded-[var(--radius)] border-[1.5px] font-[family-name:var(--font-display)] text-[19px] font-bold tabular-nums transition duration-150',
   {
     variants: {
       state: {
-        free: 'border-slot-free-border bg-slot-free text-slot-free-fg',
+        free: 'border-slot-free-border bg-slot-free text-slot-free-fg active:scale-[0.97]',
         taken: 'cursor-not-allowed border-slot-taken bg-slot-taken text-slot-taken-fg line-through',
-        selected: 'border-slot-selected bg-slot-selected text-slot-selected-fg',
+        selected: 'border-slot-selected bg-slot-selected text-slot-selected-fg active:scale-[0.97]',
         // Libre, pero ya no se reserva online (empieza muy encima): se reserva llamando.
         soon: 'border-dashed border-slot-free-border bg-card text-foreground',
       },

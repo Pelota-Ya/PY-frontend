@@ -1,4 +1,5 @@
 import { addDays, dayParts } from '@/lib/format';
+import { press } from '@/components/ui-pasto';
 import { cn } from '@/lib/utils';
 
 /** Tira horizontal de días (desde hoy hasta la ventana de reserva del club). */
@@ -29,6 +30,7 @@ export function DayStrip({
             onClick={() => onSelect(date)}
             className={cn(
               'flex h-[68px] w-[52px] shrink-0 flex-col items-center justify-center rounded-[var(--radius)] border-[1.5px] font-semibold',
+              press,
               on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card',
             )}
           >

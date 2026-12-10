@@ -3,7 +3,7 @@
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
@@ -31,6 +31,17 @@ export function ConfirmForm({ slug }: { slug: string }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const captcha = useTurnstile();
+  // Tocó «Confirmar turno» antes de que terminara la verificación: se manda sola apenas llega el token.
+  const [waiting, setWaiting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!waiting || !captcha.token) return;
+    setWaiting(false);
+    formRef.current?.requestSubmit();
+  }, [waiting, captcha.token]);
+  useEffect(() => {
+    if (captcha.status === 'error') setWaiting(false);
+  }, [captcha.status]);
 
   useEffect(() => {
     const saved = loadPlayer();
@@ -84,7 +95,11 @@ export function ConfirmForm({ slug }: { slug: string }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (sending || !court || !p.time || !captcha.token) return;
+    if (sending || !court || !p.time) return;
+    if (!captcha.token) {
+      if (captcha.status !== 'error') setWaiting(true);
+      return;
+    }
     setSending(true);
     setError(null);
     try {
@@ -150,7 +165,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
         ))}
       </Card>
 
-      <form onSubmit={submit} className="mt-5 flex flex-col gap-4" noValidate={false}>
+      <form ref={formRef} onSubmit={submit} className="mt-5 flex flex-col gap-4" noValidate={false}>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">Tu nombre</span>
           <input
@@ -247,21 +262,25 @@ export function ConfirmForm({ slug }: { slug: string }) {
           <div role="alert" className="text-sm text-destructive">
             <p>No pudimos cargar la verificación de seguridad. Revisá tu conexión y probá de nuevo.</p>
             {captcha.available && (
-              <button type="button" className="mt-1 font-bold underline" onClick={captcha.retry}>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center font-bold underline"
+                onClick={captcha.retry}
+              >
                 Reintentar
               </button>
             )}
           </div>
         )}
 
-        <Button type="submit" disabled={sending || !captcha.token}>
+        <Button type="submit" disabled={sending || waiting || captcha.status === 'error'}>
           {sending
             ? 'Reservando…'
-            : captcha.token
-              ? 'Confirmar turno'
+            : waiting
+              ? 'Verificando…'
               : captcha.status === 'error'
                 ? 'Verificación no disponible'
-                : 'Verificando…'}
+                : 'Confirmar turno'}
         </Button>
       </form>
     </main>

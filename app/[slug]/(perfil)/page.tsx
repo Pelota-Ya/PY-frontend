@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ClubHero } from '@/components/club/club-hero';
 import { SportLinks } from '@/components/club/sport-links';
-import { BottomBar, ButtonLink, Card, SectionLabel } from '@/components/ui-pasto';
+import { BottomBar, ButtonLink, Card, press, SectionLabel } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
 import { formatDuration, formatPrice, formatTime, groupByTime } from '@/lib/format';
 import { availabilityService, clubsService } from '@/lib/services/public.service';
@@ -111,7 +111,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
           {club.phone && (
             <a
               href={`tel:${club.phone}`}
-              className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold"
+              className={`inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold ${press}`}
             >
               <Phone className="size-4" aria-hidden /> Llamar
             </a>
@@ -120,7 +120,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${club.address}, ${club.city}`)}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold"
+            className={`inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold ${press}`}
           >
             <Navigation className="size-4" aria-hidden /> Cómo llegar
           </a>

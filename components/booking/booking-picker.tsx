@@ -6,7 +6,7 @@ import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { BookingPickerSkeleton, SlotGridSkeleton } from '@/components/booking/booking-skeletons';
 import { DayStrip } from '@/components/booking/day-strip';
 import { SlotGrid } from '@/components/booking/slot-grid';
-import { BottomBar, ButtonLink, Chip } from '@/components/ui-pasto';
+import { BottomBar, Button, ButtonLink, Chip } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
 import { bookingQuery } from '@/lib/booking-query';
@@ -146,10 +146,11 @@ export function BookingPicker({ slug }: { slug: string }) {
         </p>
       </div>
 
+      {/* Mismo alto con o sin horario elegido: la barra no salta al tocar uno. */}
       <BottomBar>
-        {selected && court && date ? (
-          <>
-            <div className="mb-2.5 flex items-center justify-between">
+        <div className="mb-2.5 flex min-h-[46px] items-center justify-between">
+          {selected && court ? (
+            <>
               <div>
                 <p className="font-bold">
                   {formatDayShort(localDate(selected.startsAt, c.timezone))} ·{' '}
@@ -163,15 +164,19 @@ export function BookingPicker({ slug }: { slug: string }) {
               <p className="font-[family-name:var(--font-display)] text-[22px] font-extrabold tabular-nums">
                 {formatPrice(court.price)}
               </p>
-            </div>
-            <ButtonLink
-              href={`/${slug}/reservar/confirmar?${bookingQuery({ sport: sport ?? '', date, time: selected.startsAt, court: court.courtId })}`}
-            >
-              Continuar
-            </ButtonLink>
-          </>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">Elegí un horario libre</p>
+          )}
+        </div>
+        {selected && court && date ? (
+          <ButtonLink
+            href={`/${slug}/reservar/confirmar?${bookingQuery({ sport: sport ?? '', date, time: selected.startsAt, court: court.courtId })}`}
+          >
+            Continuar
+          </ButtonLink>
         ) : (
-          <p className="py-3 text-center text-sm text-muted-foreground">Elegí un horario libre</p>
+          <Button disabled>Continuar</Button>
         )}
       </BottomBar>
     </main>

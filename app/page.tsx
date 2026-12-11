@@ -19,7 +19,7 @@ export default function Home() {
         />
         <div className="relative mx-auto max-w-[1120px] px-5 pt-[max(1rem,env(safe-area-inset-top))] lg:px-10">
           <nav aria-label="Principal" className="flex h-14 items-center justify-between gap-3 lg:h-[72px]">
-            <Logo className="lg:text-[28px]" />
+            <Logo className="lg:h-8" />
             <div className="flex items-center gap-1 lg:gap-4">
               <a
                 href="#como-funciona"

@@ -2,9 +2,9 @@
 
 Web pública del **jugador**. Es lo que se abre cuando el club responde por WhatsApp "Reservá acá: pelotaya.com.ar/club-los-aromos". Leer también el `CLAUDE.md` de la raíz.
 
-> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto** (pelota-ya-diseno/design-system): perfil del club, elegir día y horario, confirmar, reserva confirmada con agendar / compartir / cancelar. Pendiente: PWA (manifest, service worker), imagen Open Graph dinámica, E2E en el repo.
+> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto** (pelota-ya-diseno/design-system): perfil del club, elegir día y horario, confirmar, reserva confirmada con agendar / compartir / cancelar. Pendiente: PWA (manifest, service worker), imagen Open Graph dinámica.
 
-**Comandos:** `npm run dev` (http://localhost:3000, necesita la API en 3001) · `npm run lint && npm run typecheck && npm test && npm run build`. Componentes base del diseño en `components/ui-pasto.tsx`; formatos (precio, hora en zona del club, agrupar horarios) en `lib/format.ts` con tests.
+**Comandos:** `npm run dev` (http://localhost:3000, necesita la API en 3001) · `npm run lint && npm run typecheck && npm test && npm run build` · `npm run e2e` (Playwright contra la API real, tamaño celular; skill `e2e-playwright`). Componentes base del diseño en `components/ui-pasto.tsx`; formatos (precio, hora en zona del club, agrupar horarios) en `lib/format.ts` con tests.
 
 ## Objetivo de UX
 

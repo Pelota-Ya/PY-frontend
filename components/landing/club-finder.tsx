@@ -36,6 +36,7 @@ export function ClubFinder({ clubs }: { clubs: DirectoryClub[] }) {
             />
             <input
               ref={input}
+              maxLength={80}
               id="buscar-club"
               type="search"
               enterKeyHint="search"

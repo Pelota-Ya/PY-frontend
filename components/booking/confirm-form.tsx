@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { inputRule, isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
 import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
@@ -26,6 +27,9 @@ export function ConfirmForm({ slug }: { slug: string }) {
   const day = useAvailability(slug, date, p.sport);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [touched, setTouched] = useState({ name: false, phone: false });
+  // La API tiene la última palabra sobre el celular (libphonenumber): su rechazo se muestra en el campo.
+  const [phoneApiError, setPhoneApiError] = useState<string | null>(null);
   const [remembered, setRemembered] = useState(false);
   const [wantsRecurring, setWantsRecurring] = useState(false);
   const [sending, setSending] = useState(false);
@@ -93,9 +97,22 @@ export function ConfirmForm({ slug }: { slug: string }) {
     );
   }
 
+  const nameError =
+    name.trim().length < 2
+      ? 'Ingresá tu nombre (al menos 2 letras).'
+      : PERSON_NAME.test(name.trim())
+        ? null
+        : PERSON_NAME_MESSAGE;
+  const phoneError = !phone.trim() ? 'Ingresá tu celular.' : isArPhone(phone) ? phoneApiError : PHONE_MESSAGE;
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (sending || !court || !p.time) return;
+    if (nameError || phoneError) {
+      setTouched({ name: true, phone: true });
+      document.getElementById(nameError ? 'name' : 'phone')?.focus();
+      return;
+    }
     if (!captcha.token) {
       if (captcha.status !== 'error') setWaiting(true);
       return;
@@ -115,7 +132,11 @@ export function ConfirmForm({ slug }: { slug: string }) {
       // replace: "atrás" vuelve a la grilla, no a un formulario de un horario que ya es suyo.
       router.replace(`/${slug}/reserva/${b.manageToken}?nueva=1`);
     } catch (err) {
-      setError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', 'Algo salió mal. Probá de nuevo.'));
+      if (err instanceof ApiError && err.code === 'BAD_PHONE') {
+        setPhoneApiError(err.message);
+        setTouched((t) => ({ ...t, phone: true }));
+        document.getElementById('phone')?.focus();
+      } else setError(err instanceof ApiError ? err : new ApiError(0, 'UNKNOWN', 'Algo salió mal. Probá de nuevo.'));
       if (err instanceof ApiError && err.code === 'SLOT_TAKEN') {
         const fresh = await day.refetch();
         // El club asigna la cancha: si queda otra libre, el horario no se perdió. Puede costar distinto: se avisa.
@@ -165,20 +186,27 @@ export function ConfirmForm({ slug }: { slug: string }) {
         ))}
       </Card>
 
-      <form ref={formRef} onSubmit={submit} className="mt-5 flex flex-col gap-4" noValidate={false}>
+      <form ref={formRef} onSubmit={submit} className="mt-5 flex flex-col gap-4" noValidate>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">Tu nombre</span>
           <input
             id="name"
             name="name"
             required
-            minLength={2}
-            maxLength={60}
+            {...inputRule('nombre', 60)}
             autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+            onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+            aria-invalid={touched.name && !!nameError}
+            aria-describedby={touched.name && nameError ? 'name-error' : undefined}
+            className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
           />
+          {touched.name && nameError && (
+            <span id="name-error" className="text-[13px] font-semibold text-destructive">
+              {nameError}
+            </span>
+          )}
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">Tu celular</span>
@@ -186,14 +214,24 @@ export function ConfirmForm({ slug }: { slug: string }) {
             id="phone"
             name="phone"
             required
-            inputMode="tel"
+            {...inputRule('telefono', 20)}
             autoComplete="tel"
             placeholder="11 2345-6789"
-            aria-describedby="phone-help"
+            aria-describedby={touched.phone && phoneError ? 'phone-error phone-help' : 'phone-help'}
+            aria-invalid={touched.phone && !!phoneError}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setPhoneApiError(null);
+            }}
+            onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+            className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
           />
+          {touched.phone && phoneError && (
+            <span id="phone-error" className="text-[13px] font-semibold text-destructive">
+              {phoneError}
+            </span>
+          )}
           <span id="phone-help" className="text-[13px] text-muted-foreground">
             Es para que el club pueda avisarte si pasa algo con el turno.
           </span>

@@ -1,0 +1,90 @@
+import { expect, test, type Page } from '@playwright/test';
+import { newPhone, ownerBooking, seed, setApprovalForNew } from './support';
+
+/**
+ * Del perfil del club a la grilla de pasado mañana (lejos de "muy encima" y del cambio de día). Devuelve la fecha
+ * que eligió la web (la de la URL), para no calcularla dos veces si se cruza la medianoche.
+ */
+async function openGrid(page: Page) {
+  const { club } = seed();
+  await page.goto(`/${club.slug}`);
+  await expect(page.getByRole('heading', { level: 1, name: club.name })).toBeVisible();
+  await page.getByRole('link', { name: 'Reservar turno' }).click();
+  await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
+  await expect(page).toHaveURL(/fecha=\d{4}-\d{2}-\d{2}/);
+  return new URL(page.url()).searchParams.get('fecha')!;
+}
+
+/** Hora de cada prueba, corrida en cada reintento: el intento anterior pudo dejar su horario ocupado. */
+const hourFor = (base: number, retry: number) => `${base + 2 * retry}:00`;
+
+const slot = (page: Page, time: string) => page.getByRole('button', { name: new RegExp(`^${time}, `) });
+
+async function pickAndContinue(page: Page, time: string) {
+  await slot(page, time).click();
+  await expect(slot(page, time)).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: /confirmá/i })).toBeVisible();
+}
+
+async function fillPlayer(page: Page, name: string) {
+  await page.getByLabel('Tu nombre').fill(name);
+  await page.getByLabel('Tu celular').fill(newPhone());
+}
+
+test.describe('reserva del jugador', () => {
+  test('reserva un turno libre, ve la confirmación y lo cancela desde su link', async ({ page }, info) => {
+    const time = hourFor(11, info.retry);
+    await openGrid(page);
+    await pickAndContinue(page, time);
+    await fillPlayer(page, 'Jugador Prueba');
+    await page.getByRole('button', { name: 'Confirmar turno' }).click();
+
+    await expect(page).toHaveURL(/\/reserva\/[^/]+$/);
+    await expect(page.getByText(new RegExp(`Te esperamos el .+ a las ${time}\\.`))).toBeVisible();
+
+    // El link de la reserva es el que el jugador guarda: al volver a abrirlo, el turno sigue ahí.
+    await page.reload();
+    await page.getByRole('button', { name: 'Cancelar turno' }).click();
+    await page.getByRole('button', { name: 'Sí, cancelar turno' }).click();
+    await expect(page.getByRole('heading', { name: 'Reserva cancelada' })).toBeVisible();
+
+    // El horario vuelve a estar libre para otro.
+    await page.getByRole('link', { name: 'Reservar otro horario' }).click();
+    await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
+    await expect(slot(page, time)).toBeEnabled();
+  });
+
+  test('si otro ocupa el horario mientras completa sus datos, avisa y deja elegir otro', async ({ page }, info) => {
+    const { courts } = seed();
+    const time = hourFor(16, info.retry);
+    const date = await openGrid(page);
+    await pickAndContinue(page, time);
+    await fillPlayer(page, 'Jugador Tarde');
+
+    await ownerBooking({ courtId: courts[0].id, date, hour: parseInt(time) });
+    await page.getByRole('button', { name: 'Confirmar turno' }).click();
+
+    // La API responde 409 SLOT_TAKEN; la web relee el día y, sin otra cancha libre a esa hora, lo dice claro.
+    await expect(page.getByRole('heading', { name: 'Ese horario ya no está libre' })).toBeVisible();
+    await page.getByRole('link', { name: 'Ver horarios libres' }).click();
+    await expect(page.getByRole('button', { name: `${time}, ocupado` })).toBeDisabled();
+  });
+
+  test('si el club aprueba a mano las reservas nuevas, el jugador ve que su turno espera confirmación', async ({
+    page,
+  }, info) => {
+    const time = hourFor(18, info.retry);
+    await setApprovalForNew(true);
+    try {
+      await openGrid(page);
+      await pickAndContinue(page, time);
+      await fillPlayer(page, 'Jugador Nuevo');
+      await page.getByRole('button', { name: 'Confirmar turno' }).click();
+      await expect(page.getByRole('heading', { name: 'Esperando confirmación del club' })).toBeVisible();
+      await expect(page.getByText(new RegExp(`Te guardamos el turno de .+ a las ${time}\\.`))).toBeVisible();
+    } finally {
+      await setApprovalForNew(false);
+    }
+  });
+});

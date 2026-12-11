@@ -94,9 +94,14 @@ export default async function ClubPage({ params, searchParams }: Props) {
             <Zap className="size-5 shrink-0 text-primary" aria-hidden />
             {freeToday.length > 0 ? (
               <p>
-                <b>Hoy quedan {freeToday.length} horarios libres.</b>{' '}
+                <b>
+                  {freeToday.length === 1
+                    ? 'Hoy queda 1 horario libre.'
+                    : `Hoy quedan ${freeToday.length} horarios libres.`}
+                </b>{' '}
                 <span className="text-muted-foreground">
-                  El primero a las {formatTime(freeToday[0].startsAt, club.timezone)}.
+                  {freeToday.length === 1 ? 'Es a las' : 'El primero a las'}{' '}
+                  {formatTime(freeToday[0].startsAt, club.timezone)}.
                 </span>
               </p>
             ) : (

@@ -21,7 +21,14 @@ export async function generateMetadata({ params }): Promise<Metadata> {
 }
 ```
 
-## Imagen de preview (`app/[slug]/opengraph-image.tsx`)
+## Imagen de preview (`app/[slug]/(perfil)/opengraph-image.tsx`)
+Hecha (2026-12-11): fondo Noche con líneas de cancha, nombre del club, deportes en lima, localidad y logo; sin fotos (~50 KB). Lo que hay que saber:
+- Va en el **mismo segmento que la página** (`(perfil)`): si está más arriba, el `openGraph` de `generateMetadata` la pisa y el link sale sin imagen.
+- Lee las fuentes (`assets/og`, Barlow OFL) y el logo del disco con rutas literales, y `outputFileTracingIncludes` en `next.config.ts` hace que viajen con la función publicada. Fuente nueva → sumarla ahí.
+- Next 15 manda la metadata por streaming a los navegadores, pero a los bots (WhatsApp, Facebook) en el `<head>`. Para mirarla con `curl`, usar `-A "WhatsApp/2.23.20.0 A"`.
+- La cubre `e2e/link.spec.ts` (og:title, og:image que responde PNG de menos de 300 KB).
+
+Diseño original:
 - 1200×630, generada con `ImageResponse`: logo/inicial del club, nombre grande, deportes con íconos, "Reservá online" y la marca Pelota Ya chica.
 - Colores del design system. Texto legible en miniatura (WhatsApp la muestra chica).
 - WhatsApp cachea previews: para probar cambios, usar un query param distinto (`?v=2`).

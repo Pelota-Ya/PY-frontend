@@ -1,9 +1,11 @@
 import { api } from '@/lib/api-client';
-import type { CreatedBooking, DayAvailability, PublicBooking, PublicClub } from '@/lib/types/public';
+import type { CreatedBooking, DayAvailability, DirectoryClub, PublicBooking, PublicClub } from '@/lib/types/public';
 
 const enc = encodeURIComponent;
 
 export const clubsService = {
+  /** Landing: viene en otro orden en cada pedido y con los horarios libres de ahora, así que nunca se cachea. */
+  list: () => api<{ clubs: DirectoryClub[] }>('/public/clubs', { cache: 'no-store' }),
   /** Perfil del club: cambia poco, se cachea 60 s en el server. */
   get: (slug: string) => api<PublicClub>(`/public/clubs/${enc(slug)}`, { next: { revalidate: 60 } }),
 };

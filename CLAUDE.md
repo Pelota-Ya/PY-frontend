@@ -21,7 +21,7 @@ Next.js 15.5 (App Router, webpack: Turbopack rompe con Tailwind 4.3) + React 19 
 /[slug]/reservar                 Elegir deporte → día → horario (grilla) → (cancha si hay varias)
 /[slug]/reservar/confirmar       Nombre + teléfono + resumen + política de cancelación
 /[slug]/reserva/[token]          Confirmación / gestión: ver, agendar, compartir, cancelar
-/                                Landing de Pelota Ya (para clubes que quieran sumarse)
+/                                Landing: buscador de clubes (piloto y activos, orden aleatorio) + "Cómo funciona" para clubes
 ```
 
 El estado de la selección (día, horario, cancha) vive en la **URL** (`?fecha=2026-12-02&hora=21:00&cancha=…`): se puede compartir, volver atrás funciona y un refresh no pierde nada.

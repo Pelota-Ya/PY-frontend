@@ -27,6 +27,22 @@ export interface PublicClub {
   courts: PublicCourt[];
 }
 
+/** Un club de la landing (GET /public/clubs). */
+export interface DirectoryClub {
+  name: string;
+  slug: string;
+  address: string;
+  city: string;
+  timezone: string;
+  sports: { code: string; name: string }[];
+  /** Hoy en la zona del club, YYYY-MM-DD. */
+  today: string;
+  /** Hasta 4 libres de hoy; si hoy está completo, el primero de mañana. Vacío si no hay ninguno. */
+  slots: { startsAt: string; sportCode: string }[];
+  /** De qué día son `slots`: hoy o mañana. */
+  slotsDate: string;
+}
+
 export interface Slot {
   startsAt: string;
   endsAt: string;

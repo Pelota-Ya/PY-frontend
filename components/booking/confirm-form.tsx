@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { inputRule, isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
 import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
+import { ConfirmError } from '@/components/booking/confirm-error';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
@@ -35,6 +36,9 @@ export function ConfirmForm({ slug }: { slug: string }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const captcha = useTurnstile();
+  // Con el tope de reservas web, confirmar de nuevo da el mismo error: el botón vuelve si cambia el número.
+  const limited = error?.code === 'TOO_MANY_BOOKINGS';
+  const clearLimit = () => setError((e) => (e?.code === 'TOO_MANY_BOOKINGS' ? null : e));
   // Tocó «Confirmar turno» antes de que terminara la verificación: se manda sola apenas llega el token.
   const [waiting, setWaiting] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -223,6 +227,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
             onChange={(e) => {
               setPhone(e.target.value);
               setPhoneApiError(null);
+              clearLimit();
             }}
             onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
             className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
@@ -244,6 +249,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
               forgetPlayer();
               setName('');
               setPhone('');
+              clearLimit();
               setRemembered(false);
             }}
           >
@@ -276,22 +282,13 @@ export function ConfirmForm({ slug }: { slug: string }) {
         </p>
 
         {error && (
-          <div role="alert" className="rounded-[var(--radius)] border border-destructive/30 bg-card p-3.5 text-sm">
-            <p>{error.message}</p>
-            {error.code === 'TOO_MANY_BOOKINGS' && c.phone && (
-              <a href={`tel:${c.phone}`} className="mt-1 inline-block font-bold text-primary underline">
-                Llamar al club ({c.phone})
-              </a>
-            )}
-            {error.code === 'SLOT_TAKEN' && (
-              <Link
-                href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
-                className="mt-1 inline-flex min-h-11 items-center font-bold text-primary underline"
-              >
-                Elegir otro horario
-              </Link>
-            )}
-          </div>
+          <ConfirmError
+            error={error}
+            clubPhone={c.phone}
+            clubHref={`/${slug}`}
+            whatsappText={`Hola, quiero reservar ${sportName} el ${formatDayShort(localDate(p.time, c.timezone))} a las ${formatTime(p.time, c.timezone)} y la web no me deja con mi número (${phone}).`}
+            backToGrid={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
+          />
         )}
 
         {/* Captcha invisible: solo aparece si Cloudflare necesita que el jugador confirme que es una persona. */}
@@ -311,15 +308,17 @@ export function ConfirmForm({ slug }: { slug: string }) {
           </div>
         )}
 
-        <Button type="submit" disabled={sending || waiting || captcha.status === 'error'}>
-          {sending
-            ? 'Reservando…'
-            : waiting
-              ? 'Verificando…'
-              : captcha.status === 'error'
-                ? 'Verificación no disponible'
-                : 'Confirmar turno'}
-        </Button>
+        {!limited && (
+          <Button type="submit" disabled={sending || waiting || captcha.status === 'error'}>
+            {sending
+              ? 'Reservando…'
+              : waiting
+                ? 'Verificando…'
+                : captcha.status === 'error'
+                  ? 'Verificación no disponible'
+                  : 'Confirmar turno'}
+          </Button>
+        )}
       </form>
     </main>
   );

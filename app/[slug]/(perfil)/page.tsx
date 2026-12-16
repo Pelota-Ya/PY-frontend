@@ -44,6 +44,9 @@ export default async function ClubPage({ params, searchParams }: Props) {
   const sport = club.sports.find((s) => s.code === deporte) ?? club.sports[0];
   const courts = club.courts.filter((c) => c.sportCode === sport?.code);
 
+  // Si el club asigna la cancha, no se listan: el jugador no puede elegirlas. Sin canchas, va el aviso igual.
+  const showCourts = club.playersChooseCourt || courts.length === 0;
+
   // "Hoy quedan N turnos": si falla, la página igual se muestra.
   const today = sport ? await availabilityService.day(slug, club.today, sport.code).catch(() => null) : null;
   const freeToday = today ? groupByTime(today).filter((o) => o.free.length > 0) : [];
@@ -53,40 +56,44 @@ export default async function ClubPage({ params, searchParams }: Props) {
       <ClubHero club={club} sportCode={sport?.code} />
       {sport && <SportLinks slug={slug} sports={club.sports} active={sport.code} />}
 
-      <div className="flex flex-col gap-3 px-5">
-        <SectionLabel>Canchas de {sport?.name.toLowerCase() ?? 'este club'}</SectionLabel>
-        {courts.length === 0 ? (
-          <Card className="p-4 text-sm text-muted-foreground">
-            Este club todavía no cargó sus canchas. Escribiles directo.
-          </Card>
-        ) : (
-          <Card className="divide-y">
-            {courts.map((c) => (
-              <div key={c.id} className="flex items-center gap-3 p-3.5">
-                <div
-                  className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"
-                  aria-hidden
-                >
-                  <CourtIcon />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{c.name}</p>
-                  <p className="truncate text-[13px] text-muted-foreground">
-                    {c.description ? `${c.description} · ` : ''}
-                    {formatDuration(c.slotMinutes)}
-                  </p>
-                </div>
-                {c.priceFrom !== null && (
-                  <div className="text-right">
-                    <p className="font-bold tabular-nums">{formatPrice(c.priceTo ?? c.priceFrom)}</p>
-                    {c.priceTo !== c.priceFrom && (
-                      <p className="text-[13px] text-muted-foreground">desde {formatPrice(c.priceFrom)}</p>
+      <div className={`flex flex-col gap-3 px-5 ${showCourts ? '' : 'pt-5'}`}>
+        {showCourts && (
+          <>
+            <SectionLabel>Canchas de {sport?.name.toLowerCase() ?? 'este club'}</SectionLabel>
+            {courts.length === 0 ? (
+              <Card className="p-4 text-sm text-muted-foreground">
+                Este club todavía no cargó sus canchas. Escribiles directo.
+              </Card>
+            ) : (
+              <Card className="divide-y">
+                {courts.map((c) => (
+                  <div key={c.id} className="flex items-center gap-3 p-3.5">
+                    <div
+                      className="grid size-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"
+                      aria-hidden
+                    >
+                      <CourtIcon />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">{c.name}</p>
+                      <p className="truncate text-[13px] text-muted-foreground">
+                        {c.description ? `${c.description} · ` : ''}
+                        {formatDuration(c.slotMinutes)}
+                      </p>
+                    </div>
+                    {c.priceFrom !== null && (
+                      <div className="text-right">
+                        <p className="font-bold tabular-nums">{formatPrice(c.priceTo ?? c.priceFrom)}</p>
+                        {c.priceTo !== c.priceFrom && (
+                          <p className="text-[13px] text-muted-foreground">desde {formatPrice(c.priceFrom)}</p>
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
-            ))}
-          </Card>
+                ))}
+              </Card>
+            )}
+          </>
         )}
 
         {today && (

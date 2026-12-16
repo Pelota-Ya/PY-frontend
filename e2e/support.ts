@@ -55,18 +55,23 @@ export function ownerBooking({ courtId, date, hour }: { courtId: string; date: s
   });
 }
 
-/** El club pide (o deja de pedir) aprobar a mano las reservas de números nuevos. El resto, como lo deja el seed. */
-export function setApprovalForNew(on: boolean) {
+/** Cambia ajustes de las reservas web del club. Los que no se pasan, como los deja el seed. */
+export function setWebBookings(changes: { requireApprovalForNew?: boolean; playersChooseCourt?: boolean }) {
   return asOwner(async (api) => {
     const r = await api.patch(`/clubs/${seed().club.id}/settings/web-bookings`, {
       data: {
         maxActiveNew: 2,
         maxActiveKnown: 7,
-        requireApprovalForNew: on,
+        requireApprovalForNew: false,
         burstThreshold: 4,
         burstWindowMinutes: 30,
+        playersChooseCourt: false,
+        ...changes,
       },
     });
     expect(r.ok(), await r.text()).toBe(true);
   });
 }
+
+/** El club pide (o deja de pedir) aprobar a mano las reservas de números nuevos. */
+export const setApprovalForNew = (on: boolean) => setWebBookings({ requireApprovalForNew: on });

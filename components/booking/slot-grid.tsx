@@ -26,6 +26,7 @@ export function SlotGrid({
   selected,
   onSelect,
   clubPhone,
+  chooseCourt,
 }: {
   options: TimeOption[];
   timezone: string;
@@ -33,6 +34,8 @@ export function SlotGrid({
   onSelect: (o: TimeOption) => void;
   /** Para los horarios que empiezan muy encima: tocarlos llama al club. */
   clubPhone: string | null;
+  /** Si es false, el club asigna la cancha: no se dice cuántas quedan. */
+  chooseCourt: boolean;
 }) {
   return (
     <div aria-live="polite">
@@ -62,7 +65,9 @@ export function SlotGrid({
                     aria-label={
                       taken
                         ? `${time}, ocupado`
-                        : `${time}, ${o.free.length} ${o.free.length === 1 ? 'cancha libre' : 'canchas libres'}`
+                        : !chooseCourt
+                          ? `${time}, libre`
+                          : `${time}, ${o.free.length} ${o.free.length === 1 ? 'cancha libre' : 'canchas libres'}`
                     }
                     onClick={() => onSelect(o)}
                     className={slotVariants({ state: taken ? 'taken' : isSel ? 'selected' : 'free' })}
@@ -75,7 +80,9 @@ export function SlotGrid({
                         ? 'Ocupado'
                         : prices.size > 1
                           ? formatPrice(o.minPrice)
-                          : `${o.free.length} ${o.free.length === 1 ? 'libre' : 'libres'}`}
+                          : !chooseCourt
+                            ? 'Libre'
+                            : `${o.free.length} ${o.free.length === 1 ? 'libre' : 'libres'}`}
                     </small>
                   </button>
                 );

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newPhone, ownerBooking, seed, setApprovalForNew } from './support';
+import { newPhone, ownerBooking, seed, setApprovalForNew, setWebBookings } from './support';
 
 /**
  * Del perfil del club a la grilla de pasado mañana (lejos de "muy encima" y del cambio de día). Devuelve la fecha
@@ -33,6 +33,31 @@ async function fillPlayer(page: Page, name: string) {
 }
 
 test.describe('reserva del jugador', () => {
+  test('muestra las canchas solo si el club deja elegirlas', async ({ page }) => {
+    const { club, courts } = seed();
+    const courtName = page.getByText(courts[0].name, { exact: true });
+    const time = '13:00';
+
+    await openGrid(page);
+    const gridUrl = page.url();
+    await slot(page, time).click();
+    await expect(page.getByRole('button', { name: `${time}, libre` })).toBeVisible();
+    await expect(courtName).toHaveCount(0);
+    await page.goto(`/${club.slug}`);
+    await expect(page.getByRole('link', { name: 'Reservar turno' })).toBeVisible();
+    await expect(courtName).toHaveCount(0);
+
+    await setWebBookings({ playersChooseCourt: true });
+    try {
+      // Directo a la grilla: el perfil se cachea 60 s en el server y todavía no vería el cambio.
+      await page.goto(gridUrl);
+      await slot(page, time).click();
+      await expect(page.getByRole('button', { name: courts[0].name, exact: true })).toBeVisible();
+    } finally {
+      await setWebBookings({});
+    }
+  });
+
   test('reserva un turno libre, ve la confirmación y lo cancela desde su link', async ({ page }, info) => {
     const time = hourFor(11, info.retry);
     await openGrid(page);

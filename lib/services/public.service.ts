@@ -1,5 +1,6 @@
 import { api } from '@/lib/api-client';
 import type { CreatedBooking, DayAvailability, DirectoryClub, PublicBooking, PublicClub } from '@/lib/types/public';
+import type { VisitBatch } from '@/lib/types/visits';
 
 const enc = encodeURIComponent;
 
@@ -16,6 +17,16 @@ export const availabilityService = {
     const qs = new URLSearchParams({ date, ...(sport ? { sport } : {}) });
     return api<DayAvailability>(`/public/clubs/${enc(slug)}/availability?${qs}`, { cache: 'no-store', signal });
   },
+};
+
+export const visitsService = {
+  /** Métricas anónimas (ver lib/track.ts). `keepalive`: sale aunque la persona cierre la página. */
+  record: (slug: string, body: VisitBatch) =>
+    api<unknown>(`/public/clubs/${enc(slug)}/visit-events`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      keepalive: true,
+    }),
 };
 
 export const bookingsService = {

@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { CLUB_COLUMN } from '@/components/club/club-column';
 import { ClubHero } from '@/components/club/club-hero';
 import { SportLinks } from '@/components/club/sport-links';
+import { TrackLink } from '@/components/track-link';
+import { TrackView } from '@/components/track-view';
 import { BottomBar, ButtonLink, Card, press, SectionLabel } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
 import { formatDuration, formatPrice, formatTime, groupByTime } from '@/lib/format';
@@ -55,6 +57,7 @@ export default async function ClubPage({ params, searchParams }: Props) {
 
   return (
     <main className="min-h-dvh pb-32 lg:pb-16">
+      <TrackView slug={slug} name="club_view" />
       <ClubHero club={club} sportCode={sport?.code} />
       {sport && <SportLinks slug={slug} sports={club.sports} active={sport.code} />}
 
@@ -123,21 +126,25 @@ export default async function ClubPage({ params, searchParams }: Props) {
 
         <div className="flex flex-wrap gap-2">
           {club.phone && (
-            <a
+            <TrackLink
+              slug={slug}
+              name="call_tapped"
               href={`tel:${club.phone}`}
               className={`inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold ${press}`}
             >
               <Phone className="size-4" aria-hidden /> Llamar
-            </a>
+            </TrackLink>
           )}
-          <a
+          <TrackLink
+            slug={slug}
+            name="directions_tapped"
             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${club.address}, ${club.city}`)}`}
             target="_blank"
             rel="noreferrer"
             className={`inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] bg-card px-4 text-sm font-semibold ${press}`}
           >
             <Navigation className="size-4" aria-hidden /> Cómo llegar
-          </a>
+          </TrackLink>
         </div>
         <p className="text-[13px] text-muted-foreground">
           Podés cancelar sin cargo hasta {club.cancellationHours} h antes.

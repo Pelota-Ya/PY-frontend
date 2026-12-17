@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { buttonVariants } from '@/components/ui-pasto';
+import { TrackLink } from '@/components/track-link';
 import type { ApiError } from '@/lib/api-client';
+import { track } from '@/lib/track';
 import { whatsappUrl } from '@/lib/whatsapp';
 
 const action = 'mt-1 inline-flex min-h-11 items-center font-bold text-primary underline';
@@ -15,13 +17,13 @@ const action = 'mt-1 inline-flex min-h-11 items-center font-bold text-primary un
 export function ConfirmError({
   error,
   clubPhone,
-  clubHref,
+  slug,
   whatsappText,
   backToGrid,
 }: {
   error: ApiError;
   clubPhone: string | null;
-  clubHref: string;
+  slug: string;
   /** Mensaje ya escrito para el club: qué turno quería y con qué número. */
   whatsappText: string;
   backToGrid: string;
@@ -39,22 +41,29 @@ export function ConfirmError({
       <div role="alert" className="rounded-[var(--radius)] border border-destructive/30 bg-card p-3.5 text-sm">
         <p>{error.message}</p>
         {error.code === 'SLOT_TAKEN' && (
-          <Link href={backToGrid} className={action}>
+          <Link href={backToGrid} onClick={() => track(slug, 'went_back')} className={action}>
             Elegir otro horario
           </Link>
         )}
       </div>
       {limited &&
         (wa ? (
-          <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
+          <TrackLink
+            slug={slug}
+            name="whatsapp_tapped"
+            href={wa}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants()}
+          >
             Escribirle al club por WhatsApp
-          </a>
+          </TrackLink>
         ) : clubPhone ? (
-          <a href={`tel:${clubPhone}`} className={buttonVariants()}>
+          <TrackLink slug={slug} name="call_tapped" href={`tel:${clubPhone}`} className={buttonVariants()}>
             Llamar al club ({clubPhone})
-          </a>
+          </TrackLink>
         ) : (
-          <Link href={clubHref} className={buttonVariants({ variant: 'ghost' })}>
+          <Link href={`/${slug}`} className={buttonVariants({ variant: 'ghost' })}>
             Ver los datos del club
           </Link>
         ))}

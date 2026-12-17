@@ -7,7 +7,9 @@ import { useEffect, useRef, useState } from 'react';
 import { inputRule, isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
 import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
 import { ConfirmError } from '@/components/booking/confirm-error';
+import { RecurringOption } from '@/components/booking/recurring-option';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
+import { TrackView } from '@/components/track-view';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
@@ -16,8 +18,8 @@ import { ApiError } from '@/lib/api-client';
 import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
 import { forgetPlayer, loadPlayer, savePlayer } from '@/lib/remember-player';
 import { dayOfSlot } from '@/lib/booking-query';
-import { weekdayPlural } from '@/lib/recurring-request';
 import { bookingsService } from '@/lib/services/public.service';
+import { reasonOf, track } from '@/lib/track';
 
 export function ConfirmForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -42,14 +44,19 @@ export function ConfirmForm({ slug }: { slug: string }) {
   // Tocó «Confirmar turno» antes de que terminara la verificación: se manda sola apenas llega el token.
   const [waiting, setWaiting] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  // Ese envío solo no es otro toque de la persona: no se mide dos veces.
+  const autoSubmit = useRef(false);
   useEffect(() => {
     if (!waiting || !captcha.token) return;
     setWaiting(false);
+    autoSubmit.current = true;
     formRef.current?.requestSubmit();
   }, [waiting, captcha.token]);
   useEffect(() => {
-    if (captcha.status === 'error') setWaiting(false);
-  }, [captcha.status]);
+    if (captcha.status !== 'error') return;
+    setWaiting(false);
+    track(slug, 'confirm_error', 'captcha');
+  }, [captcha.status, slug]);
 
   useEffect(() => {
     const saved = loadPlayer();
@@ -92,9 +99,16 @@ export function ConfirmForm({ slug }: { slug: string }) {
   if (!c || !date || !p.time || !court) {
     return (
       <main className="flex flex-col gap-4 p-5">
+        {/* Si se ocupó al confirmar, el motivo ya se anotó en el envío. Sin hora en el link no se ocupó nada. */}
+        {p.time && !sending && error?.code !== 'SLOT_TAKEN' && (
+          <TrackView slug={slug} name="confirm_error" detail="slot_taken" />
+        )}
         <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
         <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
-        <ButtonLink href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}>
+        <ButtonLink
+          href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}
+          onClick={() => track(slug, 'went_back')}
+        >
           Ver horarios libres
         </ButtonLink>
       </main>
@@ -111,8 +125,13 @@ export function ConfirmForm({ slug }: { slug: string }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const auto = autoSubmit.current;
+    autoSubmit.current = false;
     if (sending || !court || !p.time) return;
+    if (!auto) track(slug, 'confirm_tapped');
     if (nameError || phoneError) {
+      if (nameError) track(slug, 'confirm_error', 'bad_name');
+      if (phoneError) track(slug, 'confirm_error', 'bad_phone');
       setTouched({ name: true, phone: true });
       document.getElementById(nameError ? 'name' : 'phone')?.focus();
       return;
@@ -132,10 +151,12 @@ export function ConfirmForm({ slug }: { slug: string }) {
         turnstileToken: captcha.token,
         wantsRecurring,
       });
+      track(slug, 'booked');
       savePlayer({ name, phone });
       // replace: "atrás" vuelve a la grilla, no a un formulario de un horario que ya es suyo.
       router.replace(`/${slug}/reserva/${b.manageToken}?nueva=1`);
     } catch (err) {
+      let reason = reasonOf(err);
       if (err instanceof ApiError && err.code === 'BAD_PHONE') {
         setPhoneApiError(err.message);
         setTouched((t) => ({ ...t, phone: true }));
@@ -148,7 +169,8 @@ export function ConfirmForm({ slug }: { slug: string }) {
           !c?.playersChooseCourt && fresh.data
             ? groupByTime(fresh.data, false).find((o) => o.startsAt === p.time)?.free[0]
             : undefined;
-        if (left)
+        if (left) {
+          reason = 'court_changed';
           setError(
             new ApiError(
               409,
@@ -156,7 +178,10 @@ export function ConfirmForm({ slug }: { slug: string }) {
               `Se ocupó la cancha que te tocaba, pero queda otra a ${formatPrice(left.price)}. Tocá «Confirmar turno» para reservarla.`,
             ),
           );
+        }
       }
+      // Un club suspendido no registra visitas: la API no tomaría el evento.
+      if (!suspendedFrom(err)) track(slug, 'confirm_error', reason);
       captcha.reset(); // el token ya se usó: cada intento necesita uno nuevo
       setSending(false);
     }
@@ -166,9 +191,11 @@ export function ConfirmForm({ slug }: { slug: string }) {
 
   return (
     <main className="min-h-dvh px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-10">
+      <TrackView slug={slug} name="confirm_view" />
       <header className="flex items-center gap-3 pb-4">
         <Link
           href={backHref}
+          onClick={() => track(slug, 'went_back')}
           aria-label="Volver a los horarios"
           className="grid size-11 place-items-center rounded-xl border bg-card"
         >
@@ -257,23 +284,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
           </button>
         )}
 
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[var(--radius)] border-[1.5px] bg-card p-3.5">
-          <input
-            type="checkbox"
-            checked={wantsRecurring}
-            onChange={(e) => setWantsRecurring(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
-          />
-          <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold">
-              Quiero este horario todas las semanas ({weekdayPlural(p.time, c.timezone)} a las{' '}
-              {formatTime(p.time, c.timezone)})
-            </span>
-            <span className="text-[13px] text-muted-foreground">
-              Este turno lo reservás igual. El club te avisa por WhatsApp si te lo deja fijo.
-            </span>
-          </span>
-        </label>
+        <RecurringOption checked={wantsRecurring} onChange={setWantsRecurring} time={p.time} timezone={c.timezone} />
 
         <p className="flex items-center gap-2 text-sm">
           <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden />
@@ -285,7 +296,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
           <ConfirmError
             error={error}
             clubPhone={c.phone}
-            clubHref={`/${slug}`}
+            slug={slug}
             whatsappText={`Hola, quiero reservar ${sportName} el ${formatDayShort(localDate(p.time, c.timezone))} a las ${formatTime(p.time, c.timezone)} y la web no me deja con mi número (${phone}).`}
             backToGrid={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
           />

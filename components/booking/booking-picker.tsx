@@ -6,11 +6,13 @@ import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { BookingPickerSkeleton, SlotGridSkeleton } from '@/components/booking/booking-skeletons';
 import { DayStrip } from '@/components/booking/day-strip';
 import { SlotGrid } from '@/components/booking/slot-grid';
+import { TrackView } from '@/components/track-view';
 import { BottomBar, Button, ButtonLink, Chip } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
 import { bookingQuery } from '@/lib/booking-query';
 import { addDays, formatDayShort, formatDuration, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
+import { track } from '@/lib/track';
 
 export function BookingPicker({ slug }: { slug: string }) {
   const p = useBookingParams();
@@ -34,13 +36,20 @@ export function BookingPicker({ slug }: { slug: string }) {
   const slotMinutes = day.data?.courts.find((x) => x.id === court?.courtId)?.slotMinutes;
   const nextDayWithSpace = !day.isFetching && day.data && options.every((o) => o.free.length === 0);
   const lastDay = addDays(c.today, c.bookingWindowDays);
+  const selectDay = (d: string) => {
+    track(slug, 'day_changed');
+    p.set({ fecha: d, hora: null, cancha: null });
+  };
   const canGoNext = date !== null && addDays(date, 1) <= lastDay;
 
   return (
     <main className="min-h-dvh pb-44">
+      <TrackView slug={slug} name="times_view" />
+      {nextDayWithSpace && <TrackView slug={slug} name="no_slots" />}
       <header className="flex items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
         <Link
           href={`/${slug}`}
+          onClick={() => track(slug, 'went_back')}
           aria-label="Volver al club"
           className="grid size-11 place-items-center rounded-xl border bg-card"
         >
@@ -60,7 +69,10 @@ export function BookingPicker({ slug }: { slug: string }) {
             <Chip
               key={s.code}
               active={s.code === sport}
-              onClick={() => p.set({ deporte: s.code, hora: null, cancha: null })}
+              onClick={() => {
+                track(slug, 'sport_changed');
+                p.set({ deporte: s.code, hora: null, cancha: null });
+              }}
             >
               {s.name}
             </Chip>
@@ -68,14 +80,7 @@ export function BookingPicker({ slug }: { slug: string }) {
         </div>
       )}
 
-      {date && (
-        <DayStrip
-          today={c.today}
-          days={c.bookingWindowDays}
-          selected={date}
-          onSelect={(d) => p.set({ fecha: d, hora: null, cancha: null })}
-        />
-      )}
+      {date && <DayStrip today={c.today} days={c.bookingWindowDays} selected={date} onSelect={selectDay} />}
 
       <div className="px-5">
         {day.error && (
@@ -100,7 +105,7 @@ export function BookingPicker({ slug }: { slug: string }) {
             <button
               type="button"
               className="font-bold text-primary underline"
-              onClick={() => p.set({ fecha: addDays(date, 1), hora: null, cancha: null })}
+              onClick={() => selectDay(addDays(date, 1))}
             >
               Ver el {formatDayShort(addDays(date, 1))}
             </button>
@@ -112,11 +117,13 @@ export function BookingPicker({ slug }: { slug: string }) {
             timezone={c.timezone}
             selected={selected?.startsAt ?? null}
             clubPhone={c.phone}
+            onCall={() => track(slug, 'call_tapped')}
             chooseCourt={c.playersChooseCourt}
             // Se escriben también deporte y fecha: si quedaron los valores por defecto, la URL no los tenía.
-            onSelect={(o) =>
-              p.set({ deporte: sport, fecha: date, hora: o.startsAt, cancha: o.free[0]?.courtId ?? null })
-            }
+            onSelect={(o) => {
+              track(slug, 'slot_selected');
+              p.set({ deporte: sport, fecha: date, hora: o.startsAt, cancha: o.free[0]?.courtId ?? null });
+            }}
           />
         )}
         {selected && c.playersChooseCourt && (
@@ -127,7 +134,10 @@ export function BookingPicker({ slug }: { slug: string }) {
                 <Chip
                   key={f.courtId}
                   active={f.courtId === court?.courtId}
-                  onClick={() => p.set({ cancha: f.courtId })}
+                  onClick={() => {
+                    track(slug, 'court_selected');
+                    p.set({ cancha: f.courtId });
+                  }}
                 >
                   {f.courtName}
                 </Chip>

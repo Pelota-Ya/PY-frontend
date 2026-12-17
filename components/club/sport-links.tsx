@@ -1,5 +1,8 @@
+'use client';
+
 import Link from 'next/link';
 import { press } from '@/components/ui-pasto';
+import { track } from '@/lib/track';
 import { cn } from '@/lib/utils';
 import { CLUB_COLUMN } from './club-column';
 
@@ -21,6 +24,7 @@ export function SportLinks({
           key={s.code}
           href={`/${slug}?deporte=${s.code}`}
           scroll={false}
+          onClick={() => track(slug, 'sport_changed')}
           aria-current={s.code === active ? 'page' : undefined}
           className={cn(
             'inline-flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold',

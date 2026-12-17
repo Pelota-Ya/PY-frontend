@@ -60,6 +60,8 @@ test.describe('reserva del jugador', () => {
 
   test('reserva un turno libre, ve la confirmación y lo cancela desde su link', async ({ page }, info) => {
     const time = hourFor(11, info.retry);
+    // Con la medición caída la reserva sale igual. Va acá porque la API acepta 5 reservas por minuto.
+    await page.route('**/visit-events', (route) => route.abort());
     await openGrid(page);
     await pickAndContinue(page, time);
     await fillPlayer(page, 'Jugador Prueba');

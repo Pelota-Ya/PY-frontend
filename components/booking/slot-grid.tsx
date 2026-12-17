@@ -26,6 +26,7 @@ export function SlotGrid({
   selected,
   onSelect,
   clubPhone,
+  onCall,
   chooseCourt,
 }: {
   options: TimeOption[];
@@ -34,6 +35,7 @@ export function SlotGrid({
   onSelect: (o: TimeOption) => void;
   /** Para los horarios que empiezan muy encima: tocarlos llama al club. */
   clubPhone: string | null;
+  onCall: () => void;
   /** Si es false, el club asigna la cancha: no se dice cuántas quedan. */
   chooseCourt: boolean;
 }) {
@@ -52,7 +54,14 @@ export function SlotGrid({
             <div className="grid grid-cols-3 gap-2">
               {list.map((o) => {
                 if (o.free.length === 0 && o.soon)
-                  return <SoonSlot key={o.startsAt} time={formatTime(o.startsAt, timezone)} phone={clubPhone} />;
+                  return (
+                    <SoonSlot
+                      key={o.startsAt}
+                      time={formatTime(o.startsAt, timezone)}
+                      phone={clubPhone}
+                      onCall={onCall}
+                    />
+                  );
                 const taken = o.free.length === 0;
                 const isSel = o.startsAt === selected;
                 const time = formatTime(o.startsAt, timezone);
@@ -96,11 +105,11 @@ export function SlotGrid({
 }
 
 /** Horario libre que ya no se reserva online (empieza en menos de la anticipación del club): un toque y llama. */
-function SoonSlot({ time, phone }: { time: string; phone: string | null }) {
+function SoonSlot({ time, phone, onCall }: { time: string; phone: string | null; onCall: () => void }) {
   const label = <small className="font-sans text-xs font-medium text-muted-foreground">Llamá al club</small>;
   const aria = `${time}, empieza en un rato: reservalo llamando al club`;
   return phone ? (
-    <a href={`tel:${phone}`} aria-label={aria} className={slotVariants({ state: 'soon' })}>
+    <a href={`tel:${phone}`} onClick={onCall} aria-label={aria} className={slotVariants({ state: 'soon' })}>
       {time}
       {label}
     </a>

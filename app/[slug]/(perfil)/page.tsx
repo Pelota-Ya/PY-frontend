@@ -1,6 +1,7 @@
 import { ArrowRight, Navigation, Phone, Zap } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { CLUB_COLUMN } from '@/components/club/club-column';
 import { ClubHero } from '@/components/club/club-hero';
 import { SportLinks } from '@/components/club/sport-links';
 import { BottomBar, ButtonLink, Card, press, SectionLabel } from '@/components/ui-pasto';
@@ -50,13 +51,14 @@ export default async function ClubPage({ params, searchParams }: Props) {
   // "Hoy quedan N turnos": si falla, la página igual se muestra.
   const today = sport ? await availabilityService.day(slug, club.today, sport.code).catch(() => null) : null;
   const freeToday = today ? groupByTime(today).filter((o) => o.free.length > 0) : [];
+  const bookHref = sport && courts.length > 0 ? `/${slug}/reservar?deporte=${sport.code}&fecha=${club.today}` : null;
 
   return (
-    <main className="min-h-dvh pb-32">
+    <main className="min-h-dvh pb-32 lg:pb-16">
       <ClubHero club={club} sportCode={sport?.code} />
       {sport && <SportLinks slug={slug} sports={club.sports} active={sport.code} />}
 
-      <div className={`flex flex-col gap-3 px-5 ${showCourts ? '' : 'pt-5'}`}>
+      <div className={`flex flex-col gap-3 px-5 ${showCourts ? '' : 'pt-5'} ${CLUB_COLUMN}`}>
         {showCourts && (
           <>
             <SectionLabel>Canchas de {sport?.name.toLowerCase() ?? 'este club'}</SectionLabel>
@@ -140,11 +142,18 @@ export default async function ClubPage({ params, searchParams }: Props) {
         <p className="text-[13px] text-muted-foreground">
           Podés cancelar sin cargo hasta {club.cancellationHours} h antes.
         </p>
+
+        {/* En la compu, el botón va en la columna: la barra fija de abajo se estiraba de punta a punta. */}
+        {bookHref && (
+          <ButtonLink href={bookHref} className="mt-3 hidden lg:flex">
+            Reservar turno <ArrowRight aria-hidden />
+          </ButtonLink>
+        )}
       </div>
 
-      {sport && courts.length > 0 && (
-        <BottomBar>
-          <ButtonLink href={`/${slug}/reservar?deporte=${sport.code}&fecha=${club.today}`}>
+      {bookHref && (
+        <BottomBar className="lg:hidden">
+          <ButtonLink href={bookHref}>
             Reservar turno <ArrowRight aria-hidden />
           </ButtonLink>
         </BottomBar>

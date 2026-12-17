@@ -2,6 +2,7 @@ import { MapPin } from 'lucide-react';
 import Image from 'next/image';
 import type { PublicClub } from '@/lib/types/public';
 import { cn } from '@/lib/utils';
+import { CLUB_COLUMN } from './club-column';
 import { courtPhoto } from './court-photo';
 
 function initials(name: string) {
@@ -30,7 +31,7 @@ export function ClubHero({ club, sportCode }: { club: PublicClub; sportCode?: st
     );
   }
   return (
-    <header className="relative flex min-h-60 flex-col justify-end overflow-hidden bg-foreground px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-5 text-white">
+    <header className="relative flex min-h-60 flex-col justify-end overflow-hidden bg-foreground px-5 lg:min-h-72 pt-[max(1.5rem,env(safe-area-inset-top))] pb-5 text-white">
       <Image
         src={photo.src}
         alt=""
@@ -52,12 +53,12 @@ export function ClubHero({ club, sportCode }: { club: PublicClub; sportCode?: st
 
 function ClubInfo({ club, className }: { club: PublicClub; className?: string }) {
   return (
-    <div className={cn('relative flex items-center gap-3', className)}>
-      <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white font-[family-name:var(--font-display)] text-2xl font-extrabold text-primary">
+    <div className={cn('relative flex items-center gap-3', CLUB_COLUMN, className)}>
+      <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white font-[family-name:var(--font-display)] text-2xl font-extrabold text-primary lg:size-16">
         {initials(club.name)}
       </div>
       <div className="min-w-0">
-        <h1 className="text-[32px] leading-none font-bold">{club.name}</h1>
+        <h1 className="text-[32px] leading-none font-bold lg:text-[44px]">{club.name}</h1>
         <p className="mt-1 flex items-center gap-1 text-sm opacity-90">
           <MapPin className="size-4 shrink-0" aria-hidden />
           {club.address} · {club.city}

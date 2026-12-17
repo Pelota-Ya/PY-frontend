@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { press } from '@/components/ui-pasto';
 import { cn } from '@/lib/utils';
+import { CLUB_COLUMN } from './club-column';
 
 /** Selector de deporte del perfil: son links (cambian ?deporte= y se renderiza en el server). */
 export function SportLinks({
@@ -14,7 +15,7 @@ export function SportLinks({
 }) {
   if (sports.length < 2) return null;
   return (
-    <nav aria-label="Deportes" className="flex gap-2 overflow-x-auto px-5 pt-4 pb-1">
+    <nav aria-label="Deportes" className={cn('flex gap-2 overflow-x-auto px-5 pt-4 pb-1', CLUB_COLUMN)}>
       {sports.map((s) => (
         <Link
           key={s.code}

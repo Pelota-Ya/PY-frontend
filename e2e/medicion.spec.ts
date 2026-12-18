@@ -31,6 +31,8 @@ test.describe('medición del embudo', () => {
     await expect
       .poll(() =>
         events()
+          // Cerca de medianoche hoy ya no quedan horarios y la grilla manda `no_slots` antes de cambiar de día.
+          .filter((e) => e.name !== 'no_slots')
           .sort((a, b) => a.seq - b.seq)
           .map((e) => e.name),
       )

@@ -9,6 +9,10 @@ if (process.env.VERCEL_ENV === 'production') {
       'NEXT_PUBLIC_TURNSTILE_SITE_KEY falta o es la clave de PRUEBA de Cloudflare. Cargá la real en Vercel.',
     );
   }
+  // Sin el secreto, la API contaría a todos los jugadores como uno solo en el límite de pedidos de la cuenta.
+  if ((process.env.WEB_PROXY_SECRET ?? '').length < 32) {
+    throw new Error('Falta WEB_PROXY_SECRET (el mismo valor que en la API). Cargalo en Vercel.');
+  }
 }
 
 const securityHeaders = [

@@ -12,15 +12,23 @@ export class ApiError extends Error {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-type ApiInit = RequestInit & { timeoutMs?: number; next?: { revalidate?: number | false; tags?: string[] } };
+type ApiInit = RequestInit & {
+  /** Por defecto, la API. Vacío: rutas `/api` de esta misma web. */
+  baseUrl?: string;
+  timeoutMs?: number;
+  next?: { revalidate?: number | false; tags?: string[] };
+};
 
 /** Único punto de acceso HTTP a pelota-ya-api. Funciona en server components y en el navegador. */
-export async function api<T>(path: string, { timeoutMs = 10_000, signal, ...init }: ApiInit = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  { baseUrl = API_URL, timeoutMs = 10_000, signal, ...init }: ApiInit = {},
+): Promise<T> {
   if (!API_URL) throw new ApiError(0, 'CONFIG', 'Falta NEXT_PUBLIC_API_URL en el .env.local.');
   const timeout = AbortSignal.timeout(timeoutMs);
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    res = await fetch(`${baseUrl}${path}`, {
       ...init,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       // Solo con cuerpo: en un GET ese header obliga al navegador a un preflight CORS (un viaje más con señal mala).

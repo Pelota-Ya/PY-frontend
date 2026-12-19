@@ -10,7 +10,7 @@ async function book(page: Page, time: string, phone: string) {
   await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
   await page.getByRole('button', { name: new RegExp(`^${time}, `) }).click();
   await page.getByRole('link', { name: 'Continuar' }).click();
-  await page.getByLabel('Tu nombre').fill('Jugador Medido');
+  await page.getByLabel('Nombre y apellido').fill('Jugador Medido');
   await page.getByLabel('Tu celular').fill(phone);
   await page.getByRole('button', { name: 'Confirmar turno' }).click();
   await expect(page).toHaveURL(/\/reserva\/[^/]+$/);

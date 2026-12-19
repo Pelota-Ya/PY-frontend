@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { inputRule, isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
+import { AccountBar } from '@/components/account/account-links';
+import { AccountData } from '@/components/booking/account-data';
 import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
 import { ConfirmError } from '@/components/booking/confirm-error';
 import { RecurringOption } from '@/components/booking/recurring-option';
@@ -12,11 +14,11 @@ import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { TrackView } from '@/components/track-view';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
+import { useBookingPlayer } from '@/hooks/use-booking-player';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
 import { useTurnstile } from '@/hooks/use-turnstile';
 import { ApiError } from '@/lib/api-client';
 import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
-import { forgetPlayer, loadPlayer, savePlayer } from '@/lib/remember-player';
 import { dayOfSlot } from '@/lib/booking-query';
 import { bookingsService } from '@/lib/services/public.service';
 import { reasonOf, track } from '@/lib/track';
@@ -28,12 +30,9 @@ export function ConfirmForm({ slug }: { slug: string }) {
   // El día sale de la hora elegida (en la zona del club): no depende de que la URL traiga "fecha".
   const date = p.time && club.data ? dayOfSlot(p.time, club.data.timezone) : null;
   const day = useAvailability(slug, date, p.sport);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
   const [touched, setTouched] = useState({ name: false, phone: false });
   // La API tiene la última palabra sobre el celular (libphonenumber): su rechazo se muestra en el campo.
   const [phoneApiError, setPhoneApiError] = useState<string | null>(null);
-  const [remembered, setRemembered] = useState(false);
   const [wantsRecurring, setWantsRecurring] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -58,17 +57,15 @@ export function ConfirmForm({ slug }: { slug: string }) {
     track(slug, 'confirm_error', 'captcha');
   }, [captcha.status, slug]);
 
-  useEffect(() => {
-    const saved = loadPlayer();
-    if (saved) {
-      setName(saved.name);
-      setPhone(saved.phone);
-      setRemembered(true);
-    }
-  }, []);
+  const person = useBookingPlayer(waiting || sending);
+  const { name, phone, player } = person;
+  function clearPlayer() {
+    person.clear();
+    clearLimit();
+  }
 
   const backHref = `/${slug}/reservar?${p.query}`;
-  if (club.isLoading || day.isLoading) return <ConfirmSkeleton />;
+  if (club.isLoading || day.isLoading || person.isLoading) return <ConfirmSkeleton />;
   // Un error de red NO es "alguien lo reservó": se muestra tal cual, con reintentar.
   const loadError = club.error ?? (day.data ? null : day.error);
   // Suspendido al abrir la pantalla o justo al confirmar: mismo aviso, con el WhatsApp para reservar igual.
@@ -122,6 +119,8 @@ export function ConfirmForm({ slug }: { slug: string }) {
         ? null
         : PERSON_NAME_MESSAGE;
   const phoneError = !phone.trim() ? 'Ingresá tu celular.' : isArPhone(phone) ? phoneApiError : PHONE_MESSAGE;
+  // Con la cuenta completa se reserva con sus datos, sin formulario. Si la API rechaza alguno, vuelven los campos.
+  const fromAccount = person.matchesAccount && !nameError && !phoneError;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -152,7 +151,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
         wantsRecurring,
       });
       track(slug, 'booked');
-      savePlayer({ name, phone });
+      person.remember();
       // replace: "atrás" vuelve a la grilla, no a un formulario de un horario que ya es suyo.
       router.replace(`/${slug}/reserva/${b.manageToken}?nueva=1`);
     } catch (err) {
@@ -217,68 +216,73 @@ export function ConfirmForm({ slug }: { slug: string }) {
         ))}
       </Card>
 
-      <form ref={formRef} onSubmit={submit} className="mt-5 flex flex-col gap-4" noValidate>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">Tu nombre</span>
-          <input
-            id="name"
-            name="name"
-            required
-            {...inputRule('nombre', 60)}
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, name: true }))}
-            aria-invalid={touched.name && !!nameError}
-            aria-describedby={touched.name && nameError ? 'name-error' : undefined}
-            className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
-          />
-          {touched.name && nameError && (
-            <span id="name-error" className="text-[13px] font-semibold text-destructive">
-              {nameError}
-            </span>
-          )}
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">Tu celular</span>
-          <input
-            id="phone"
-            name="phone"
-            required
-            {...inputRule('telefono', 20)}
-            autoComplete="tel"
-            placeholder="11 2345-6789"
-            aria-describedby={touched.phone && phoneError ? 'phone-error phone-help' : 'phone-help'}
-            aria-invalid={touched.phone && !!phoneError}
-            value={phone}
-            onChange={(e) => {
-              setPhone(e.target.value);
-              setPhoneApiError(null);
-              clearLimit();
-            }}
-            onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
-            className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
-          />
-          {touched.phone && phoneError && (
-            <span id="phone-error" className="text-[13px] font-semibold text-destructive">
-              {phoneError}
-            </span>
-          )}
-          <span id="phone-help" className="text-[13px] text-muted-foreground">
-            Es para que el club pueda avisarte si pasa algo con el turno.
-          </span>
-        </label>
-        {remembered && (
+      <AccountBar onLogout={clearPlayer} disabled={waiting || sending} />
+
+      <form ref={formRef} onSubmit={submit} className="mt-3 flex flex-col gap-4" noValidate>
+        {fromAccount ? (
+          <AccountData name={name} phone={phone} onEdit={person.edit} />
+        ) : (
+          <>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">Nombre y apellido</span>
+              <input
+                id="name"
+                name="name"
+                required
+                {...inputRule('nombre', 60)}
+                autoComplete="name"
+                autoFocus={person.editing}
+                value={name}
+                onChange={(e) => person.changeName(e.target.value)}
+                onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                aria-invalid={touched.name && !!nameError}
+                aria-describedby={touched.name && nameError ? 'name-error' : undefined}
+                className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
+              />
+              {touched.name && nameError && (
+                <span id="name-error" className="text-[13px] font-semibold text-destructive">
+                  {nameError}
+                </span>
+              )}
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">Tu celular</span>
+              <input
+                id="phone"
+                name="phone"
+                required
+                {...inputRule('telefono', 20)}
+                autoComplete="tel"
+                // Si la API rechazó el celular de la cuenta, el campo recién aparece ahora.
+                autoFocus={!!phoneApiError}
+                placeholder="11 2345-6789"
+                aria-describedby={touched.phone && phoneError ? 'phone-error phone-help' : 'phone-help'}
+                aria-invalid={touched.phone && !!phoneError}
+                value={phone}
+                onChange={(e) => {
+                  person.changePhone(e.target.value);
+                  setPhoneApiError(null);
+                  clearLimit();
+                }}
+                onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+                className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
+              />
+              {touched.phone && phoneError && (
+                <span id="phone-error" className="text-[13px] font-semibold text-destructive">
+                  {phoneError}
+                </span>
+              )}
+              <span id="phone-help" className="text-[13px] text-muted-foreground">
+                Es para que el club pueda avisarte si pasa algo con el turno.
+              </span>
+            </label>
+          </>
+        )}
+        {person.remembered && !player && (
           <button
             type="button"
             className="self-start text-[13px] font-semibold text-primary underline"
-            onClick={() => {
-              forgetPlayer();
-              setName('');
-              setPhone('');
-              clearLimit();
-              setRemembered(false);
-            }}
+            onClick={clearPlayer}
           >
             No soy {name.split(' ')[0] || 'yo'}
           </button>

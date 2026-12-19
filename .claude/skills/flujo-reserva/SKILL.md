@@ -7,7 +7,7 @@ description: Diseña e implementa el flujo de reserva del jugador en pelota-ya-f
 
 ## Principios
 1. **≤ 5 toques**: Reservar → día → horario → (datos autocompletados) → Confirmar.
-2. **Sin cuenta.** Nombre + teléfono. Nada más en el MVP (ni email, ni contraseña).
+2. **La cuenta es opcional.** Nombre + teléfono alcanzan para reservar. Entrar con Google o email (`/login`) evita cargarlos: con la cuenta completa se reserva con sus datos, sin formulario ("Cambiar mis datos" lo muestra). El celular se pide una vez, en la primera reserva.
 3. **Precio, duración y política visibles antes de confirmar.**
 4. **Nunca perder la selección:** estado en la URL; volver atrás no resetea.
 5. **El horario tomado es un caso esperable** (409): mensaje amable + grilla actualizada + sugerencia.
@@ -21,7 +21,7 @@ description: Diseña e implementa el flujo de reserva del jugador en pelota-ya-f
 | Cancha | `CourtPicker` solo si hay > 1 libre en ese horario | Default: "Cualquier cancha" (asigna la primera libre). |
 | Datos | `BookingForm` en sheet inferior | Teléfono con `inputmode="tel"`, máscara suave, validación con libphonenumber (AR por defecto). Autocompletar desde `localStorage`. |
 | Confirmar | Resumen + "Reservar" | Botón con estado de carga; deshabilitar doble envío. |
-| Listo | `/[slug]/reserva/[token]` | Check grande, datos del turno, "Agendar" (.ics), "Compartir por WhatsApp", "Cómo llegar", "Cancelar turno". |
+| Listo | `/[slug]/reserva/[token]` | Check grande, datos del turno, "Agendar" (.ics), "Compartir por WhatsApp", "Cómo llegar", "Cancelar turno". Acá se ofrece la cuenta (`AccountOffer`), nunca antes de confirmar: solo a quien acaba de reservar en ese navegador y no tiene sesión. El celular recién usado queda en la cuenta si no tenía uno; si ya tenía, no se pisa (puede ser prestado) y la pantalla dice cuál quedó. |
 
 ## Estados obligatorios
 - Cargando: skeleton de la grilla con la misma forma.

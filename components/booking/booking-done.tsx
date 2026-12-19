@@ -2,6 +2,7 @@
 
 import { CalendarPlus, Check, MessageCircle, Navigation } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { AccountOffer } from '@/components/account/account-offer';
 import { BackToClub } from '@/components/booking/back-to-club';
 import { BookingDoneSkeleton } from '@/components/booking/booking-skeletons';
 import { CancelledScreen, PendingScreen } from '@/components/booking/booking-state-screens';
@@ -103,6 +104,7 @@ function Confirmed({ b, token, isNew }: { b: PublicBooking; token: string; isNew
             <Navigation aria-hidden /> Cómo llegar
           </ButtonLink>
         </div>
+        <AccountOffer />
       </div>
 
       <CancelSection b={b} token={token} />

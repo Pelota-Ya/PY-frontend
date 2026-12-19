@@ -8,7 +8,7 @@ Web pública del **jugador**. Es lo que se abre cuando el club responde por What
 
 ## Objetivo de UX
 
-De tocar el link a tener el turno confirmado en **menos de 30 segundos y ≤ 5 toques**, desde un celular, con una mano, sin crear cuenta.
+De tocar el link a tener el turno confirmado en **menos de 30 segundos y ≤ 5 toques**, desde un celular, con una mano, sin que haga falta crear una cuenta.
 
 ## Stack
 
@@ -21,6 +21,7 @@ Next.js 15.5 (App Router, webpack: Turbopack rompe con Tailwind 4.3) + React 19 
 /[slug]/reservar                 Elegir deporte → día → horario (grilla) → (cancha si hay varias)
 /[slug]/reservar/confirmar       Nombre + teléfono + resumen + política de cancelación
 /[slug]/reserva/[token]          Confirmación / gestión: ver, agendar, compartir, cancelar
+/login?volver=…                  Cuenta opcional del jugador: Google o email. Vuelve al turno elegido
 /                                Landing: buscador de clubes (piloto y activos, orden aleatorio) + "Cómo funciona" para clubes
 ```
 
@@ -31,7 +32,7 @@ El estado de la selección (día, horario, cancha) vive en la **URL** (`?fecha=2
 ## Reglas específicas
 
 - Página del club renderizada en el server con metadata Open Graph (preview linda en WhatsApp). Skill `/link-whatsapp`.
-- Sin login, sin cookies de terceros, sin popups. Datos del jugador (nombre/teléfono) se recuerdan en `localStorage` **solo** para autocompletar la próxima vez, con opción "No soy yo".
+- Reservar **nunca** exige cuenta: es opcional y solo autocompleta nombre y celular (`hooks/use-player.ts`). El registro se ofrece **después** de reservar (`components/account/account-offer.tsx`); al confirmar hay solo un link discreto. El script de Google se carga únicamente en `/login`. Los pedidos de cuenta pasan por `app/api/player/[action]` (no directo a la API), para que Safari no borre la sesión a los 7 días. Datos del jugador (nombre/teléfono) se recuerdan en `localStorage` **solo** para autocompletar la próxima vez, con opción "No soy yo".
 - Mostrar siempre precio y duración antes de confirmar.
 - 409 `SLOT_TAKEN` es un caso normal, no un error raro: refrescar la grilla y sugerir el horario libre más cercano.
 

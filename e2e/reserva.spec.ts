@@ -28,7 +28,7 @@ async function pickAndContinue(page: Page, time: string) {
 }
 
 async function fillPlayer(page: Page, name: string) {
-  await page.getByLabel('Tu nombre').fill(name);
+  await page.getByLabel('Nombre y apellido').fill(name);
   await page.getByLabel('Tu celular').fill(newPhone());
 }
 

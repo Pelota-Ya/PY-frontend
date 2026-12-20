@@ -36,7 +36,17 @@ test.describe('medición del embudo', () => {
           .sort((a, b) => a.seq - b.seq)
           .map((e) => e.name),
       )
-      .toEqual(['club_view', 'times_view', 'day_changed', 'slot_selected', 'confirm_view', 'confirm_tapped', 'booked']);
+      .toEqual([
+        'club_view',
+        'times_view',
+        'day_changed',
+        'slot_selected',
+        'confirm_view',
+        'confirm_tapped',
+        'booked',
+        // Con el turno listo, le ofrece guardar sus datos en una cuenta.
+        'account_offer_view',
+      ]);
 
     const batches = visits.map((r) => r.postDataJSON());
     expect(new Set(batches.map((b) => b.visitId)).size).toBe(1);

@@ -14,7 +14,11 @@ export type VisitEventName =
   | 'whatsapp_tapped'
   | 'directions_tapped'
   | 'no_slots'
-  | 'confirm_error';
+  | 'confirm_error'
+  // La oferta de cuenta con el turno listo: la vio, tocó "Guardar mis datos" y volvió con la cuenta.
+  | 'account_offer_view'
+  | 'account_offer_tapped'
+  | 'account_ready';
 
 /** Por qué no se pudo confirmar. Nunca lo que escribió la persona. */
 export type ConfirmErrorReason =

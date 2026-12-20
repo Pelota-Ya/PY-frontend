@@ -13,7 +13,14 @@ const MAX_EVENTS = 20;
 const MAX_SEQ = 200;
 const MAX_SECONDS = 86_400;
 
-const VIEWS: VisitEventName[] = ['club_view', 'times_view', 'confirm_view', 'no_slots'];
+const VIEWS: VisitEventName[] = [
+  'club_view',
+  'times_view',
+  'confirm_view',
+  'no_slots',
+  'account_offer_view',
+  'account_ready',
+];
 
 interface Visit {
   id: string;
@@ -83,16 +90,31 @@ function listen(): void {
   if (listening) return;
   listening = true;
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
-  window.addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', () => flush());
 }
 
-function flush(): void {
+function flush(): Promise<void>[] {
   if (timer) clearTimeout(timer);
   timer = null;
   const batches = [...pending];
   pending.clear();
+  const sends: Promise<void>[] = [];
   for (const [visitId, { slug, events }] of batches)
-    for (let i = 0; i < events.length; i += MAX_EVENTS) void send(slug, visitId, events.slice(i, i + MAX_EVENTS));
+    for (let i = 0; i < events.length; i += MAX_EVENTS)
+      sends.push(send(slug, visitId, events.slice(i, i + MAX_EVENTS)));
+  return sends;
+}
+
+/**
+ * Manda lo pendiente y espera a que salga, hasta `maxMs`. Para antes de cambiar de página a propósito: el envío al
+ * cerrar la página (`keepalive`) no siempre llega cuando la API está en otro dominio, porque necesita un preflight.
+ */
+export async function flushBeforeLeaving(maxMs = 800): Promise<void> {
+  try {
+    await Promise.race([Promise.allSettled(flush()), new Promise((resolve) => setTimeout(resolve, maxMs))]);
+  } catch {
+    /* medir nunca frena a la persona */
+  }
 }
 
 async function send(slug: string, visitId: string, events: VisitEvent[]): Promise<void> {

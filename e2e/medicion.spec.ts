@@ -10,7 +10,7 @@ async function book(page: Page, time: string, phone: string) {
   await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
   await page.getByRole('button', { name: new RegExp(`^${time}, `) }).click();
   await page.getByRole('link', { name: 'Continuar' }).click();
-  await page.getByLabel('Tu nombre').fill('Jugador Medido');
+  await page.getByLabel('Nombre y apellido').fill('Jugador Medido');
   await page.getByLabel('Tu celular').fill(phone);
   await page.getByRole('button', { name: 'Confirmar turno' }).click();
   await expect(page).toHaveURL(/\/reserva\/[^/]+$/);
@@ -36,7 +36,17 @@ test.describe('medición del embudo', () => {
           .sort((a, b) => a.seq - b.seq)
           .map((e) => e.name),
       )
-      .toEqual(['club_view', 'times_view', 'day_changed', 'slot_selected', 'confirm_view', 'confirm_tapped', 'booked']);
+      .toEqual([
+        'club_view',
+        'times_view',
+        'day_changed',
+        'slot_selected',
+        'confirm_view',
+        'confirm_tapped',
+        'booked',
+        // Con el turno listo, le ofrece guardar sus datos en una cuenta.
+        'account_offer_view',
+      ]);
 
     const batches = visits.map((r) => r.postDataJSON());
     expect(new Set(batches.map((b) => b.visitId)).size).toBe(1);

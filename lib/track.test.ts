@@ -140,6 +140,23 @@ describe('track', () => {
 });
 
 describe('reasonOf', () => {
+  it('antes de cambiar de página manda lo pendiente sin esperar la tanda, y no frena más del tope', async () => {
+    const { track, flushBeforeLeaving } = await load();
+    track('club', 'account_offer_view');
+    track('club', 'account_offer_tapped');
+    await flushBeforeLeaving();
+    expect(names()).toEqual(['account_offer_view', 'account_offer_tapped']);
+
+    record.mockReturnValue(new Promise(() => {})); // La API no contesta.
+    track('club', 'went_back');
+    let done = false;
+    void flushBeforeLeaving(800).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(799);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+  });
+
   it('traduce el código de la API, y lo desconocido es "other"', async () => {
     const { reasonOf, ApiError } = await load();
     expect(reasonOf(new ApiError(409, 'SLOT_TAKEN', '-'))).toBe('slot_taken');

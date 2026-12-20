@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { AccountNavLink } from '@/components/account/account-links';
 import { ClubFinder } from '@/components/landing/club-finder';
 import { HowItWorks } from '@/components/landing/how-it-works';
 import { ClubFinderSkeleton } from '@/components/landing/landing-skeleton';
@@ -27,6 +28,7 @@ export default function Home() {
               >
                 Cómo funciona
               </a>
+              <AccountNavLink />
               <a
                 href={join ?? '#como-funciona'}
                 {...(join ? { target: '_blank', rel: 'noreferrer' } : {})}
@@ -39,7 +41,7 @@ export default function Home() {
           <h1 className="mt-6 max-w-[780px] font-[family-name:var(--font-display)] text-[44px] leading-[0.95] font-extrabold lg:mt-8 lg:text-[76px]">
             Encontrá tu club y <span className="text-accent">reservá</span>
           </h1>
-          <p className="mt-2 pb-5 text-white/80 lg:text-lg">Sin app y sin crear cuenta.</p>
+          <p className="mt-2 pb-5 text-white/80 lg:text-lg">Sin app. Con cuenta o sin cuenta.</p>
         </div>
       </header>
 

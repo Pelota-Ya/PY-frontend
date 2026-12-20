@@ -4,6 +4,8 @@ const KEY = 'cy:player';
 export interface RememberedPlayer {
   name: string;
   phone: string;
+  /** Se reservó con estos datos pero no se llegaron a guardar en la cuenta. */
+  unsynced?: boolean;
 }
 
 export function loadPlayer(): RememberedPlayer | null {

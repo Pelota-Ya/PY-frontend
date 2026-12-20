@@ -1,6 +1,7 @@
 'use client';
 
 import { Hourglass } from 'lucide-react';
+import { AccountOffer } from '@/components/account/account-offer';
 import { ButtonLink, Card } from '@/components/ui-pasto';
 import { BackToClub } from '@/components/booking/back-to-club';
 import { CancelSection, ClubPhoneLink } from '@/components/booking/cancel-section';
@@ -42,6 +43,7 @@ export function PendingScreen({ b, token }: { b: PublicBooking; token: string })
             </p>
           )}
         </Card>
+        <AccountOffer />
       </div>
       <CancelSection b={b} token={token} tone="light" />
     </main>

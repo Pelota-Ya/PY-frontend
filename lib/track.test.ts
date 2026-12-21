@@ -56,6 +56,33 @@ describe('track', () => {
     ]);
   });
 
+  it('manda el turno buscado (día de la semana y hora, sin la fecha) solo cuando se lo pasan', async () => {
+    const { track, wantedDay, wantedSlot } = await load();
+    track('club', 'no_slots', undefined, wantedDay('2026-12-03'));
+    track('club', 'slot_selected', undefined, wantedSlot('2026-12-04T00:30:00.000Z', 'America/Argentina/Buenos_Aires'));
+    track('club', 'booked');
+    hide();
+    expect(sent()).toEqual([
+      { seq: 0, name: 'no_slots', wantedDay: 4, elapsedSeconds: 0 },
+      { seq: 1, name: 'slot_selected', wantedDay: 4, wantedHour: 21, elapsedSeconds: 0 },
+      { seq: 2, name: 'booked', elapsedSeconds: 0 },
+    ]);
+  });
+
+  it('el turno de la madrugada es del día en que empieza, en la zona del club', async () => {
+    const { wantedSlot } = await load();
+    // Sábado 5/12 a la 1:00 en Argentina (04:00 UTC).
+    expect(wantedSlot('2026-12-05T04:00:00.000Z', 'America/Argentina/Buenos_Aires')).toEqual({
+      wantedDay: 6,
+      wantedHour: 1,
+    });
+    // Domingo 6/12 a las 00:00: hora 0, no 24.
+    expect(wantedSlot('2026-12-06T03:00:00.000Z', 'America/Argentina/Buenos_Aires')).toEqual({
+      wantedDay: 0,
+      wantedHour: 0,
+    });
+  });
+
   it('la misma pantalla dos veces seguidas cuenta una; un toque repetido, todas', async () => {
     const { track } = await load();
     for (const n of ['club_view', 'club_view', 'times_view', 'day_changed', 'day_changed'] as const) track('club', n);

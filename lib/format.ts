@@ -45,6 +45,9 @@ function parts(date: string) {
   return { y, m, d, dow };
 }
 
+/** Día de la semana (0 = domingo) de una fecha de calendario (YYYY-MM-DD). */
+export const weekdayOf = (date: string) => parts(date).dow;
+
 /** Para fechas de calendario (YYYY-MM-DD), sin zona. */
 export function dayParts(date: string) {
   const { m, d, dow } = parts(date);

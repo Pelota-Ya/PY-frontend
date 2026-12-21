@@ -3,7 +3,8 @@
 // jugador: todo error se traga.
 import { ApiError } from '@/lib/api-client';
 import { visitsService } from '@/lib/services/public.service';
-import type { ConfirmErrorReason, VisitBatch, VisitEvent, VisitEventName } from '@/lib/types/visits';
+import { localDate, localHour, weekdayOf } from '@/lib/format';
+import type { ConfirmErrorReason, VisitBatch, VisitEvent, VisitEventName, WantedSlot } from '@/lib/types/visits';
 
 const SEND_EVERY_MS = 5_000;
 /** Una pestaña que quedó abierta y se retoma más tarde es otra visita. */
@@ -60,8 +61,20 @@ function saveVisit(slug: string, visit: Visit): void {
   }
 }
 
-/** Anota un toque o una pantalla. Se manda en tandas, cada pocos segundos y al salir. */
-export function track(slug: string, name: VisitEventName, detail?: ConfirmErrorReason): void {
+/** El turno que se buscaba, sin la fecha: día de la semana y hora en la zona del club. */
+export const wantedSlot = (startsAt: string, timezone: string): WantedSlot => ({
+  wantedDay: weekdayOf(localDate(startsAt, timezone)),
+  wantedHour: localHour(startsAt, timezone),
+});
+
+/** El día que estaba lleno (fecha local del club, YYYY-MM-DD), sin la fecha: solo el día de la semana. */
+export const wantedDay = (date: string): WantedSlot => ({ wantedDay: weekdayOf(date) });
+
+/**
+ * Anota un toque o una pantalla. Se manda en tandas, cada pocos segundos y al salir. `wanted`: el turno que buscaba,
+ * solo en los eventos que la API usa para la demanda no atendida (ver WantedSlot).
+ */
+export function track(slug: string, name: VisitEventName, detail?: ConfirmErrorReason, wanted?: WantedSlot): void {
   try {
     const now = Date.now();
     const saved = loadVisit(slug);
@@ -75,7 +88,7 @@ export function track(slug: string, name: VisitEventName, detail?: ConfirmErrorR
 
     const elapsedSeconds = Math.min(Math.max(Math.round((now - visit.startedAt) / 1000), 0), MAX_SECONDS);
     const queue = pending.get(visit.id) ?? { slug, events: [] };
-    queue.events.push({ seq: visit.seq, name, ...(detail ? { detail } : {}), elapsedSeconds });
+    queue.events.push({ seq: visit.seq, name, ...(detail ? { detail } : {}), ...wanted, elapsedSeconds });
     pending.set(visit.id, queue);
     saveVisit(slug, { ...visit, lastAt: now, seq: visit.seq + 1, last: name });
 

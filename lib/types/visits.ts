@@ -24,7 +24,17 @@ export type VisitEventName =
 export type ConfirmErrorReason =
   'bad_name' | 'bad_phone' | 'slot_taken' | 'court_changed' | 'too_many' | 'captcha' | 'network' | 'timeout' | 'other';
 
-export interface VisitEvent {
+/**
+ * El turno que buscaba la persona: día de la semana (0 = domingo) y hora local del club (0–23), nunca la fecha. La API
+ * lo guarda solo en `no_slots` (el día), `slot_selected` y un `confirm_error` por `slot_taken`, y borra el de los
+ * horarios elegidos si la visita reservó: con el día de la visita alcanzaría para dar con la reserva.
+ */
+export interface WantedSlot {
+  wantedDay: number;
+  wantedHour?: number;
+}
+
+export interface VisitEvent extends Partial<WantedSlot> {
   seq: number;
   name: VisitEventName;
   detail?: ConfirmErrorReason;

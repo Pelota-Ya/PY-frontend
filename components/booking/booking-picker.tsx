@@ -12,7 +12,7 @@ import { useBookingParams } from '@/hooks/use-booking-params';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
 import { bookingQuery } from '@/lib/booking-query';
 import { addDays, formatDayShort, formatDuration, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
-import { track } from '@/lib/track';
+import { track, wantedDay, wantedSlot } from '@/lib/track';
 
 export function BookingPicker({ slug }: { slug: string }) {
   const p = useBookingParams();
@@ -45,7 +45,7 @@ export function BookingPicker({ slug }: { slug: string }) {
   return (
     <main className="min-h-dvh pb-44">
       <TrackView slug={slug} name="times_view" />
-      {nextDayWithSpace && <TrackView slug={slug} name="no_slots" />}
+      {nextDayWithSpace && date && <TrackView slug={slug} name="no_slots" wanted={wantedDay(date)} />}
       <header className="flex items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
         <Link
           href={`/${slug}`}
@@ -121,7 +121,7 @@ export function BookingPicker({ slug }: { slug: string }) {
             chooseCourt={c.playersChooseCourt}
             // Se escriben también deporte y fecha: si quedaron los valores por defecto, la URL no los tenía.
             onSelect={(o) => {
-              track(slug, 'slot_selected');
+              track(slug, 'slot_selected', undefined, wantedSlot(o.startsAt, c.timezone));
               p.set({ deporte: sport, fecha: date, hora: o.startsAt, cancha: o.free[0]?.courtId ?? null });
             }}
           />

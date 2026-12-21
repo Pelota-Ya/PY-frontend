@@ -25,7 +25,8 @@ test.describe('medición del embudo', () => {
       if (isVisit(r)) visits.push(r);
       if (r.method() === 'POST' && r.url().endsWith('/bookings')) bookings.push(r);
     });
-    await book(page, `${12 + 2 * info.retry}:00`, phone);
+    const hour = 12 + 2 * info.retry;
+    await book(page, `${hour}:00`, phone);
 
     const events = () => visits.flatMap((r) => r.postDataJSON().events as { seq: number; name: string }[]);
     await expect
@@ -48,6 +49,14 @@ test.describe('medición del embudo', () => {
         'account_offer_view',
       ]);
 
+    // El turno elegido viaja como día de la semana y hora, para la demanda no atendida del admin.
+    const selected = visits
+      .flatMap((r) => r.postDataJSON().events as { name: string; wantedDay?: number; wantedHour?: number }[])
+      .find((e) => e.name === 'slot_selected');
+    expect(selected?.wantedHour).toBe(hour);
+    expect(selected?.wantedDay).toBeGreaterThanOrEqual(0);
+    expect(selected?.wantedDay).toBeLessThanOrEqual(6);
+
     const batches = visits.map((r) => r.postDataJSON());
     expect(new Set(batches.map((b) => b.visitId)).size).toBe(1);
     expect(batches.every((b) => b.device === 'mobile')).toBe(true);
@@ -57,6 +66,8 @@ test.describe('medición del embudo', () => {
     const token = new URL(page.url()).pathname.split('/').pop()!;
     const sent = visits.map((r) => r.postData()).join();
     for (const secret of ['Jugador', phone, phone.replace(/\D/g, ''), token]) expect(sent).not.toContain(secret);
+    // Ni la fecha del turno: solo el día de la semana.
+    expect(sent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(bookings).toHaveLength(1);
     expect(bookings[0].postData()).not.toContain(batches[0].visitId);
   });

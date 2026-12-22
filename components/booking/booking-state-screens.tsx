@@ -76,7 +76,7 @@ export function CancelledScreen({ b, reason }: { b: PublicBooking; reason: keyof
           </>
         )}
       </p>
-      <ButtonLink href={`/${b.club.slug}/reservar`}>
+      <ButtonLink href={`/${b.club.slug}`}>
         {reason === 'cancelled' ? 'Reservar otro horario' : 'Ver otros horarios'}
       </ButtonLink>
     </main>

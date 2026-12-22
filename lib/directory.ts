@@ -37,8 +37,8 @@ export function allSports(clubs: DirectoryClub[]): { code: string; name: string 
   return [...new Map(clubs.flatMap((c) => c.sports).map((s) => [s.code, s])).values()];
 }
 
-/** "Elegí tu turno" del club con el deporte, el día y la hora ya elegidos (la cancha la elige la grilla). */
+/** El link del club con el deporte, el día y la hora ya elegidos (la cancha la elige la grilla). */
 export function slotHref(club: DirectoryClub, slot: { startsAt: string; sportCode: string }): string {
   const qs = new URLSearchParams({ deporte: slot.sportCode, fecha: club.slotsDate, hora: slot.startsAt });
-  return `/${club.slug}/reservar?${qs}`;
+  return `/${club.slug}?${qs}`;
 }

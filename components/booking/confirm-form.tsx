@@ -64,7 +64,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
     clearLimit();
   }
 
-  const backHref = `/${slug}/reservar?${p.query}`;
+  const backHref = `/${slug}?${p.query}`;
   if (club.isLoading || day.isLoading || person.isLoading) return <ConfirmSkeleton />;
   // Un error de red NO es "alguien lo reservó": se muestra tal cual, con reintentar.
   const loadError = club.error ?? (day.data ? null : day.error);
@@ -108,7 +108,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
         <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
         <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
         <ButtonLink
-          href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}
+          href={`/${slug}?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}
           onClick={() => track(slug, 'went_back')}
         >
           Ver horarios libres
@@ -308,7 +308,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
             clubPhone={c.phone}
             slug={slug}
             whatsappText={`Hola, quiero reservar ${sportName} el ${formatDayShort(localDate(p.time, c.timezone))} a las ${formatTime(p.time, c.timezone)} y la web no me deja con mi número (${phone}).`}
-            backToGrid={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
+            backToGrid={`/${slug}?deporte=${p.sport ?? ''}&fecha=${date}`}
           />
         )}
 

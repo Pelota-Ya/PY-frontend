@@ -37,9 +37,8 @@ test.describe('medición del embudo', () => {
           .map((e) => e.name),
       )
       .toEqual([
-        // El club y los horarios son una sola pantalla: se anotan las dos vistas al abrir el link.
+        // El link del club ya muestra los horarios: abrirlo es un solo paso.
         'club_view',
-        'times_view',
         'day_changed',
         'slot_selected',
         'confirm_view',

@@ -62,7 +62,6 @@ export function BookingPicker({ club, initialToday }: Props) {
 
   return (
     <main className="min-h-dvh pb-44">
-      <TrackView slug={slug} name="times_view" />
       {hasCourts && nextDayWithSpace && <TrackView slug={slug} name="no_slots" wanted={wantedDay(date)} />}
       <ClubHero club={c} sportCode={sport ?? undefined} />
 

@@ -1,7 +1,6 @@
 /** Nombres que acepta la API (listas cerradas en pelota-ya-api/src/funnel/core/events.ts). */
 export type VisitEventName =
   | 'club_view'
-  | 'times_view'
   | 'slot_selected'
   | 'confirm_view'
   | 'confirm_tapped'

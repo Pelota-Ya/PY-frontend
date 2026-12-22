@@ -94,7 +94,7 @@ export function ClubCard({ club, query, sport }: { club: DirectoryClub; query: s
         </div>
       ) : (
         <Link
-          href={sport ? `/${club.slug}/reservar?deporte=${sport}` : `/${club.slug}`}
+          href={sport ? `/${club.slug}?deporte=${sport}` : `/${club.slug}`}
           className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline underline-offset-2"
         >
           {sport ? `Ver los horarios de ${sportName(sport)}` : 'Ver los próximos días'}

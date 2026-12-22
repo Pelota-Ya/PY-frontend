@@ -17,8 +17,8 @@ Next.js 15.5 (App Router, webpack: Turbopack rompe con Tailwind 4.3) + React 19 
 ## Rutas (MVP)
 
 ```
-/[slug]                          Perfil del club: datos, deportes, canchas, CTA "Reservar"
-/[slug]/reservar                 Elegir deporte → día → horario (grilla) → (cancha si hay varias)
+/[slug]                          El link del club: banner, "hoy quedan N libres" y, en la misma pantalla, deporte → día → horario → (cancha)
+/[slug]/reservar                 Solo redirige a /[slug] con la misma selección (links viejos)
 /[slug]/reservar/confirmar       Nombre + teléfono + resumen + política de cancelación
 /[slug]/reserva/[token]          Confirmación / gestión: ver, agendar, compartir, cancelar
 /login?volver=…                  Cuenta opcional del jugador: Google o email. Vuelve al turno elegido

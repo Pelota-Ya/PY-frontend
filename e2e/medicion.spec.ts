@@ -6,7 +6,6 @@ const isVisit = (r: Request) => r.method() === 'POST' && /\/public\/clubs\/[^/]+
 /** Del link del club al turno reservado, con toques de verdad. */
 async function book(page: Page, time: string, phone: string) {
   await page.goto(`/${seed().club.slug}`);
-  await page.getByRole('link', { name: 'Reservar turno' }).click();
   await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
   await page.getByRole('button', { name: new RegExp(`^${time}, `) }).click();
   await page.getByRole('link', { name: 'Continuar' }).click();
@@ -38,6 +37,7 @@ test.describe('medición del embudo', () => {
           .map((e) => e.name),
       )
       .toEqual([
+        // El club y los horarios son una sola pantalla: se anotan las dos vistas al abrir el link.
         'club_view',
         'times_view',
         'day_changed',

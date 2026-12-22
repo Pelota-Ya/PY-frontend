@@ -9,7 +9,6 @@ test('crea una cuenta con email, vuelve al turno elegido y la próxima vez no ca
   const password = `clave-${Date.now()}`;
   const phone = newPhone();
   await page.goto(`/${club.slug}`);
-  await page.getByRole('link', { name: 'Reservar turno' }).click();
   await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(3).click();
   await expect(page).toHaveURL(new RegExp(`fecha=(${clubDate(3)}|${clubDate(2)}|${clubDate(4)})`));
   const gridUrl = page.url();
@@ -39,7 +38,7 @@ test('crea una cuenta con email, vuelve al turno elegido y la próxima vez no ca
   expect((await saved).ok()).toBe(true);
   // "Atrás" vuelve a los horarios, no a la confirmación de un turno que ya es suyo.
   await page.goBack();
-  await expect(page).toHaveURL(/\/reservar\?/);
+  await expect(page).toHaveURL(new RegExp(`/${club.slug}\\?`));
 
   // Otro dispositivo: sin nada guardado en el navegador, los datos salen de la cuenta.
   await page.context().clearCookies();

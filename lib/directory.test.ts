@@ -58,6 +58,6 @@ describe('buscador de la landing', () => {
 
   it('tocar un horario abre la grilla con deporte, día y hora', () => {
     const href = slotHref(aromos, { startsAt: '2026-12-09T00:00:00.000Z', sportCode: 'padel' });
-    expect(href).toBe('/club-los-aromos/reservar?deporte=padel&fecha=2026-12-08&hora=2026-12-09T00%3A00%3A00.000Z');
+    expect(href).toBe('/club-los-aromos?deporte=padel&fecha=2026-12-08&hora=2026-12-09T00%3A00%3A00.000Z');
   });
 });

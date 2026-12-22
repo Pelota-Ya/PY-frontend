@@ -2,14 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { newPhone, ownerBooking, seed, setApprovalForNew, setWebBookings } from './support';
 
 /**
- * Del perfil del club a la grilla de pasado mañana (lejos de "muy encima" y del cambio de día). Devuelve la fecha
+ * Del link del club a la grilla de pasado mañana (lejos de "muy encima" y del cambio de día). Devuelve la fecha
  * que eligió la web (la de la URL), para no calcularla dos veces si se cruza la medianoche.
  */
 async function openGrid(page: Page) {
   const { club } = seed();
   await page.goto(`/${club.slug}`);
   await expect(page.getByRole('heading', { level: 1, name: club.name })).toBeVisible();
-  await page.getByRole('link', { name: 'Reservar turno' }).click();
   await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
   await expect(page).toHaveURL(/fecha=\d{4}-\d{2}-\d{2}/);
   return new URL(page.url()).searchParams.get('fecha')!;
@@ -34,7 +33,7 @@ async function fillPlayer(page: Page, name: string) {
 
 test.describe('reserva del jugador', () => {
   test('muestra las canchas solo si el club deja elegirlas', async ({ page }) => {
-    const { club, courts } = seed();
+    const { courts } = seed();
     const courtName = page.getByText(courts[0].name, { exact: true });
     const time = '13:00';
 
@@ -43,13 +42,10 @@ test.describe('reserva del jugador', () => {
     await slot(page, time).click();
     await expect(page.getByRole('button', { name: `${time}, libre` })).toBeVisible();
     await expect(courtName).toHaveCount(0);
-    await page.goto(`/${club.slug}`);
-    await expect(page.getByRole('link', { name: 'Reservar turno' })).toBeVisible();
-    await expect(courtName).toHaveCount(0);
 
     await setWebBookings({ playersChooseCourt: true });
     try {
-      // Directo a la grilla: el perfil se cachea 60 s en el server y todavía no vería el cambio.
+      // El server cachea el club 60 s, pero la pantalla lo vuelve a pedir al abrir: el cambio se ve enseguida.
       await page.goto(gridUrl);
       await slot(page, time).click();
       await expect(page.getByRole('button', { name: courts[0].name, exact: true })).toBeVisible();

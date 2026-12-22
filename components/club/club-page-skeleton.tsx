@@ -1,15 +1,16 @@
-import { BottomBar, Card, Skeleton, SkeletonLine } from '@/components/ui-pasto';
+import { SlotGridSkeleton } from '@/components/booking/booking-skeletons';
+import { BottomBar, Skeleton, SkeletonLine } from '@/components/ui-pasto';
 import { cn } from '@/lib/utils';
 import { CLUB_COLUMN } from './club-column';
+import { TodayFreeSkeleton } from './today-free';
 
 /**
- * Perfil del club mientras carga: las mismas medidas que la página real (header con foto, aviso de hoy,
- * botones y la barra de abajo), así nada salta cuando llegan los datos. Es lo primero que ve quien abre el link.
- * Sin la lista de canchas: solo sale si el club deja elegirlas, y por defecto no.
+ * El link del club mientras carga: las mismas medidas que la página real (header con foto, deportes, aviso de hoy,
+ * días, horarios y la barra de abajo), así nada salta cuando llegan los datos. Es lo primero que ve quien abre el link.
  */
 export function ClubPageSkeleton() {
   return (
-    <main className="min-h-dvh pb-32 lg:pb-16">
+    <main className="min-h-dvh pb-44">
       <p role="status" className="sr-only">
         Cargando el club…
       </p>
@@ -22,31 +23,34 @@ export function ClubPageSkeleton() {
           </div>
         </div>
       </header>
-      {/* Fila de deportes: la mayoría de los clubes tiene más de uno (fútbol y pádel). */}
-      <div className={cn('flex gap-2 overflow-hidden px-5 pt-4 pb-1', CLUB_COLUMN)}>
-        <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
-        <Skeleton className="h-11 w-20 shrink-0 rounded-full" />
-      </div>
 
-      <div className={cn('flex flex-col gap-3 px-5 pt-5', CLUB_COLUMN)}>
-        <Card className="flex items-center gap-2.5 p-3.5">
-          <Skeleton className="size-5 shrink-0 rounded-full" />
-          <div className="flex-1">
-            <SkeletonLine className="w-full" />
-            <SkeletonLine className="w-3/5 sm:hidden" />
-          </div>
-        </Card>
-
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-11 w-24 rounded-full" />
-          <Skeleton className="h-11 w-36 rounded-full" />
+      <div className={cn('flex flex-col gap-3 px-5 pt-4', CLUB_COLUMN)}>
+        {/* Fila de deportes: la mayoría de los clubes tiene más de uno (fútbol y pádel). */}
+        <div className="flex gap-2 overflow-hidden">
+          <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
+          <Skeleton className="h-11 w-20 shrink-0 rounded-full" />
         </div>
-        <SkeletonLine className="w-64 max-w-full" />
-        <Skeleton className="mt-3 hidden h-[54px] w-full rounded-[var(--radius)] lg:block" />
+        <TodayFreeSkeleton />
       </div>
 
-      <BottomBar className="lg:hidden">
-        <Skeleton className="h-[54px] w-full rounded-[var(--radius)]" />
+      <div className={cn('flex gap-2 overflow-hidden px-5 pt-4 pb-1', CLUB_COLUMN)}>
+        {/* Hoy + 14 días: la ventana de reserva por defecto (en el celular se ven 6, el resto queda cortado). */}
+        {Array.from({ length: 15 }, (_, i) => (
+          <Skeleton key={i} className="h-[68px] w-[52px] shrink-0 rounded-[var(--radius)]" />
+        ))}
+      </div>
+      <div className={cn('px-5', CLUB_COLUMN)}>
+        <SlotGridSkeleton />
+        <SkeletonLine className="mt-4 w-56" />
+      </div>
+
+      <BottomBar>
+        <div className={cn(CLUB_COLUMN, 'lg:px-5')}>
+          <div className="mb-2.5 flex min-h-[46px] items-center">
+            <SkeletonLine className="w-40" />
+          </div>
+          <Skeleton className="h-[54px] w-full rounded-[var(--radius)]" />
+        </div>
       </BottomBar>
     </main>
   );

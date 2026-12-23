@@ -14,7 +14,7 @@ test.describe('landing', () => {
       .first()
       .click();
 
-    await expect(page).toHaveURL(new RegExp(`/${club.slug}/reservar\\?`));
+    await expect(page).toHaveURL(new RegExp(`/${club.slug}\\?`));
     // El horario que tocó en la tarjeta ya viene elegido.
     await expect(page.getByRole('button', { name: /^\d\d:\d\d, /, pressed: true })).toHaveCount(1);
     await expect(page.getByRole('link', { name: 'Continuar' })).toBeVisible();

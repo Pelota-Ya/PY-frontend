@@ -43,7 +43,7 @@ describe('track', () => {
     const { track } = await load();
     track('club', 'club_view');
     vi.advanceTimersByTime(3_000);
-    track('club', 'times_view');
+    track('club', 'confirm_view');
     expect(record).not.toHaveBeenCalled();
     vi.advanceTimersByTime(SEND);
     expect(record).toHaveBeenCalledTimes(1);
@@ -52,24 +52,51 @@ describe('track', () => {
     expect(batch.device).toBe('mobile');
     expect(batch.events).toEqual([
       { seq: 0, name: 'club_view', elapsedSeconds: 0 },
-      { seq: 1, name: 'times_view', elapsedSeconds: 3 },
+      { seq: 1, name: 'confirm_view', elapsedSeconds: 3 },
     ]);
+  });
+
+  it('manda el turno buscado (día de la semana y hora, sin la fecha) solo cuando se lo pasan', async () => {
+    const { track, wantedDay, wantedSlot } = await load();
+    track('club', 'no_slots', undefined, wantedDay('2026-12-03'));
+    track('club', 'slot_selected', undefined, wantedSlot('2026-12-04T00:30:00.000Z', 'America/Argentina/Buenos_Aires'));
+    track('club', 'booked');
+    hide();
+    expect(sent()).toEqual([
+      { seq: 0, name: 'no_slots', wantedDay: 4, elapsedSeconds: 0 },
+      { seq: 1, name: 'slot_selected', wantedDay: 4, wantedHour: 21, elapsedSeconds: 0 },
+      { seq: 2, name: 'booked', elapsedSeconds: 0 },
+    ]);
+  });
+
+  it('el turno de la madrugada es del día en que empieza, en la zona del club', async () => {
+    const { wantedSlot } = await load();
+    // Sábado 5/12 a la 1:00 en Argentina (04:00 UTC).
+    expect(wantedSlot('2026-12-05T04:00:00.000Z', 'America/Argentina/Buenos_Aires')).toEqual({
+      wantedDay: 6,
+      wantedHour: 1,
+    });
+    // Domingo 6/12 a las 00:00: hora 0, no 24.
+    expect(wantedSlot('2026-12-06T03:00:00.000Z', 'America/Argentina/Buenos_Aires')).toEqual({
+      wantedDay: 0,
+      wantedHour: 0,
+    });
   });
 
   it('la misma pantalla dos veces seguidas cuenta una; un toque repetido, todas', async () => {
     const { track } = await load();
-    for (const n of ['club_view', 'club_view', 'times_view', 'day_changed', 'day_changed'] as const) track('club', n);
+    for (const n of ['club_view', 'club_view', 'confirm_view', 'day_changed', 'day_changed'] as const) track('club', n);
     hide();
-    expect(names()).toEqual(['club_view', 'times_view', 'day_changed', 'day_changed']);
+    expect(names()).toEqual(['club_view', 'confirm_view', 'day_changed', 'day_changed']);
   });
 
   it('al recargar sigue la misma visita; después de horas sin usarla, empieza otra', async () => {
     (await load()).track('club', 'club_view');
     hide();
-    (await load()).track('club', 'times_view');
+    (await load()).track('club', 'confirm_view');
     hide();
     vi.advanceTimersByTime(5 * 3600_000);
-    (await load()).track('club', 'times_view');
+    (await load()).track('club', 'confirm_view');
     hide();
     const [a, b, c] = record.mock.calls.map(([, batch]) => batch);
     expect(b.visitId).toBe(a.visitId);
@@ -82,7 +109,7 @@ describe('track', () => {
     const old = await load();
     old.track('club', 'club_view');
     hide();
-    (await load()).track('club', 'times_view');
+    (await load()).track('club', 'confirm_view');
     hide();
     old.track('club', 'day_changed');
     vi.advanceTimersByTime(SEND);
@@ -113,9 +140,9 @@ describe('track', () => {
     track('club', 'club_view');
     await vi.advanceTimersByTimeAsync(SEND);
     record.mockClear().mockRejectedValueOnce(new ApiError(429, 'UNKNOWN', '-'));
-    track('club', 'times_view');
+    track('club', 'confirm_view');
     await vi.advanceTimersByTimeAsync(SEND);
-    expect(names()).toEqual(['club_view', 'times_view']);
+    expect(names()).toEqual(['club_view', 'confirm_view']);
     record.mockClear();
     track('club', 'went_back');
     await vi.advanceTimersByTimeAsync(SEND);
@@ -129,7 +156,7 @@ describe('track', () => {
     Object.assign(window, { sessionStorage: { getItem: blocked, setItem: blocked } });
     const { track } = await load();
     track('club', 'club_view');
-    track('club', 'times_view');
+    track('club', 'confirm_view');
     hide();
     expect(sent().map((e) => e.seq)).toEqual([0, 1]);
 
@@ -140,6 +167,23 @@ describe('track', () => {
 });
 
 describe('reasonOf', () => {
+  it('antes de cambiar de página manda lo pendiente sin esperar la tanda, y no frena más del tope', async () => {
+    const { track, flushBeforeLeaving } = await load();
+    track('club', 'account_offer_view');
+    track('club', 'account_offer_tapped');
+    await flushBeforeLeaving();
+    expect(names()).toEqual(['account_offer_view', 'account_offer_tapped']);
+
+    record.mockReturnValue(new Promise(() => {})); // La API no contesta.
+    track('club', 'went_back');
+    let done = false;
+    void flushBeforeLeaving(800).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(799);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+  });
+
   it('traduce el código de la API, y lo desconocido es "other"', async () => {
     const { reasonOf, ApiError } = await load();
     expect(reasonOf(new ApiError(409, 'SLOT_TAKEN', '-'))).toBe('slot_taken');

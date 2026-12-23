@@ -22,7 +22,7 @@ import { ApiError } from '@/lib/api-client';
 import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
 import { dayOfSlot } from '@/lib/booking-query';
 import { bookingsService } from '@/lib/services/public.service';
-import { reasonOf, track } from '@/lib/track';
+import { reasonOf, track, wantedSlot } from '@/lib/track';
 
 export function ConfirmForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -65,7 +65,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
     clearLimit();
   }
 
-  const backHref = `/${slug}/reservar?${p.query}`;
+  const backHref = `/${slug}?${p.query}`;
   if (club.isLoading || day.isLoading || person.isLoading) return <ConfirmSkeleton />;
   // Un error de red NO es "alguien lo reservó": se muestra tal cual, con reintentar.
   const loadError = club.error ?? (day.data ? null : day.error);
@@ -99,12 +99,17 @@ export function ConfirmForm({ slug }: { slug: string }) {
       <main className="flex flex-col gap-4 p-5">
         {/* Si se ocupó al confirmar, el motivo ya se anotó en el envío. Sin hora en el link no se ocupó nada. */}
         {p.time && !sending && error?.code !== 'SLOT_TAKEN' && (
-          <TrackView slug={slug} name="confirm_error" detail="slot_taken" />
+          <TrackView
+            slug={slug}
+            name="confirm_error"
+            detail="slot_taken"
+            wanted={club.data ? wantedSlot(p.time, club.data.timezone) : undefined}
+          />
         )}
         <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
         <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
         <ButtonLink
-          href={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}
+          href={`/${slug}?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}
           onClick={() => track(slug, 'went_back')}
         >
           Ver horarios libres
@@ -182,7 +187,8 @@ export function ConfirmForm({ slug }: { slug: string }) {
         }
       }
       // Un club suspendido no registra visitas: la API no tomaría el evento.
-      if (!suspendedFrom(err)) track(slug, 'confirm_error', reason);
+      if (!suspendedFrom(err))
+        track(slug, 'confirm_error', reason, reason === 'slot_taken' && c ? wantedSlot(p.time, c.timezone) : undefined);
       captcha.reset(); // el token ya se usó: cada intento necesita uno nuevo
       setSending(false);
     }
@@ -304,7 +310,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
             clubPhone={c.phone}
             slug={slug}
             whatsappText={`Hola, quiero reservar ${sportName} el ${formatDayShort(localDate(p.time, c.timezone))} a las ${formatTime(p.time, c.timezone)} y la web no me deja con mi número (${phone}).`}
-            backToGrid={`/${slug}/reservar?deporte=${p.sport ?? ''}&fecha=${date}`}
+            backToGrid={`/${slug}?deporte=${p.sport ?? ''}&fecha=${date}`}
           />
         )}
 

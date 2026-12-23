@@ -10,7 +10,6 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   const password = `clave-${Date.now()}`;
   const phone = newPhone();
   await page.goto(`/${club.slug}`);
-  await page.getByRole('link', { name: 'Reservar turno' }).click();
   await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(3).click();
   await expect(page).toHaveURL(new RegExp(`fecha=(${clubDate(3)}|${clubDate(2)}|${clubDate(4)})`));
   const gridUrl = page.url();
@@ -42,7 +41,7 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   expect((await linked).ok()).toBe(true);
   // "Atrás" vuelve a los horarios, no a la confirmación de un turno que ya es suyo.
   await page.goBack();
-  await expect(page).toHaveURL(/\/reservar\?/);
+  await expect(page).toHaveURL(new RegExp(`/${club.slug}\\?`));
 
   // Otro dispositivo: sin nada guardado en el navegador, los datos salen de la cuenta.
   await page.context().clearCookies();
@@ -124,6 +123,10 @@ test('después de reservar sin cuenta ofrece crearla, y guarda el celular con el
   const day = clubDate(3);
   const link = `/${club.slug}/reserva/turno-de-mentira`;
   const offer = page.getByRole('button', { name: 'Guardar mis datos' });
+  const visits: Request[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && /\/public\/clubs\/[^/]+\/visit-events$/.test(r.url())) visits.push(r);
+  });
   // Reserva inventada: una real pasaría el tope de 5 por minuto que ya usa la suite.
   await page.route('**/public/bookings/turno-de-mentira', (route) =>
     route.fulfill({
@@ -175,6 +178,19 @@ test('después de reservar sin cuenta ofrece crearla, y guarda el celular con el
   await expect(page).toHaveURL(new RegExp(link));
   await expect(page.getByText(`como Lucas Prueba, con el celular ${phone.replace(/\D/g, '')}`)).toBeVisible();
   await expect(offer).toHaveCount(0);
+
+  // Se mide la oferta en la misma visita anónima: la vio, la tocó y volvió con la cuenta. Sin el email.
+  const events = () => visits.flatMap((r) => r.postDataJSON().events as { seq: number; name: string }[]);
+  await expect
+    .poll(() =>
+      events()
+        .sort((a, b) => a.seq - b.seq)
+        .map((e) => e.name),
+    )
+    .toEqual(['account_offer_view', 'account_offer_tapped', 'account_ready']);
+  expect(new Set(visits.map((r) => r.postDataJSON().visitId)).size).toBe(1);
+  for (const r of visits) expect((await r.response())?.status()).toBe(202);
+  expect(visits.map((r) => r.postData()).join()).not.toContain(email);
 
   // Reserva con otro número y entra a esa cuenta: no se pisa el que tenía, y la pantalla dice cuál quedó.
   await page.context().clearCookies();

@@ -1,4 +1,4 @@
-import { BottomBar, Card, Skeleton, SkeletonLine } from '@/components/ui-pasto';
+import { Card, Skeleton, SkeletonLine } from '@/components/ui-pasto';
 import { cn } from '@/lib/utils';
 
 /*
@@ -33,41 +33,6 @@ export function SlotGridSkeleton() {
         </div>
       ))}
     </div>
-  );
-}
-
-/** "Elegí tu turno": encabezado, días, grilla y la barra de abajo. */
-export function BookingPickerSkeleton() {
-  return (
-    <main className="min-h-dvh pb-44">
-      <header className="flex items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
-        <BackButton />
-        <div>
-          <SkeletonLine className="h-8 w-40" />
-          <SkeletonLine className="w-48" />
-        </div>
-      </header>
-      {/* Deportes: igual que en el perfil, se asume más de uno. */}
-      <div className="flex gap-2 overflow-hidden px-5 pb-3">
-        <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
-        <Skeleton className="h-11 w-20 shrink-0 rounded-full" />
-      </div>
-      <div className="flex gap-2 overflow-hidden px-5 pb-1">
-        {/* Hoy + 14 días: la ventana de reserva por defecto (en el celular se ven 6, el resto queda cortado). */}
-        {Array.from({ length: 15 }, (_, i) => (
-          <Skeleton key={i} className="h-[68px] w-[52px] shrink-0 rounded-[var(--radius)]" />
-        ))}
-      </div>
-      <div className="px-5">
-        <SlotGridSkeleton />
-        <SkeletonLine className="mt-4 w-56" />
-      </div>
-      <BottomBar>
-        <div className="py-3">
-          <SkeletonLine className="mx-auto w-40" />
-        </div>
-      </BottomBar>
-    </main>
   );
 }
 

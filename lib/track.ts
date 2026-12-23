@@ -3,7 +3,8 @@
 // jugador: todo error se traga.
 import { ApiError } from '@/lib/api-client';
 import { visitsService } from '@/lib/services/public.service';
-import type { ConfirmErrorReason, VisitBatch, VisitEvent, VisitEventName } from '@/lib/types/visits';
+import { localDate, localHour, weekdayOf } from '@/lib/format';
+import type { ConfirmErrorReason, VisitBatch, VisitEvent, VisitEventName, WantedSlot } from '@/lib/types/visits';
 
 const SEND_EVERY_MS = 5_000;
 /** Una pestaña que quedó abierta y se retoma más tarde es otra visita. */
@@ -13,7 +14,13 @@ const MAX_EVENTS = 20;
 const MAX_SEQ = 200;
 const MAX_SECONDS = 86_400;
 
-const VIEWS: VisitEventName[] = ['club_view', 'times_view', 'confirm_view', 'no_slots'];
+const VIEWS: VisitEventName[] = [
+  'club_view',
+  'confirm_view',
+  'no_slots',
+  'account_offer_view',
+  'account_ready',
+];
 
 interface Visit {
   id: string;
@@ -53,8 +60,20 @@ function saveVisit(slug: string, visit: Visit): void {
   }
 }
 
-/** Anota un toque o una pantalla. Se manda en tandas, cada pocos segundos y al salir. */
-export function track(slug: string, name: VisitEventName, detail?: ConfirmErrorReason): void {
+/** El turno que se buscaba, sin la fecha: día de la semana y hora en la zona del club. */
+export const wantedSlot = (startsAt: string, timezone: string): WantedSlot => ({
+  wantedDay: weekdayOf(localDate(startsAt, timezone)),
+  wantedHour: localHour(startsAt, timezone),
+});
+
+/** El día que estaba lleno (fecha local del club, YYYY-MM-DD), sin la fecha: solo el día de la semana. */
+export const wantedDay = (date: string): WantedSlot => ({ wantedDay: weekdayOf(date) });
+
+/**
+ * Anota un toque o una pantalla. Se manda en tandas, cada pocos segundos y al salir. `wanted`: el turno que buscaba,
+ * solo en los eventos que la API usa para la demanda no atendida (ver WantedSlot).
+ */
+export function track(slug: string, name: VisitEventName, detail?: ConfirmErrorReason, wanted?: WantedSlot): void {
   try {
     const now = Date.now();
     const saved = loadVisit(slug);
@@ -68,7 +87,7 @@ export function track(slug: string, name: VisitEventName, detail?: ConfirmErrorR
 
     const elapsedSeconds = Math.min(Math.max(Math.round((now - visit.startedAt) / 1000), 0), MAX_SECONDS);
     const queue = pending.get(visit.id) ?? { slug, events: [] };
-    queue.events.push({ seq: visit.seq, name, ...(detail ? { detail } : {}), elapsedSeconds });
+    queue.events.push({ seq: visit.seq, name, ...(detail ? { detail } : {}), ...wanted, elapsedSeconds });
     pending.set(visit.id, queue);
     saveVisit(slug, { ...visit, lastAt: now, seq: visit.seq + 1, last: name });
 
@@ -83,16 +102,31 @@ function listen(): void {
   if (listening) return;
   listening = true;
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
-  window.addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', () => flush());
 }
 
-function flush(): void {
+function flush(): Promise<void>[] {
   if (timer) clearTimeout(timer);
   timer = null;
   const batches = [...pending];
   pending.clear();
+  const sends: Promise<void>[] = [];
   for (const [visitId, { slug, events }] of batches)
-    for (let i = 0; i < events.length; i += MAX_EVENTS) void send(slug, visitId, events.slice(i, i + MAX_EVENTS));
+    for (let i = 0; i < events.length; i += MAX_EVENTS)
+      sends.push(send(slug, visitId, events.slice(i, i + MAX_EVENTS)));
+  return sends;
+}
+
+/**
+ * Manda lo pendiente y espera a que salga, hasta `maxMs`. Para antes de cambiar de página a propósito: el envío al
+ * cerrar la página (`keepalive`) no siempre llega cuando la API está en otro dominio, porque necesita un preflight.
+ */
+export async function flushBeforeLeaving(maxMs = 800): Promise<void> {
+  try {
+    await Promise.race([Promise.allSettled(flush()), new Promise((resolve) => setTimeout(resolve, maxMs))]);
+  } catch {
+    /* medir nunca frena a la persona */
+  }
 }
 
 async function send(slug: string, visitId: string, events: VisitEvent[]): Promise<void> {

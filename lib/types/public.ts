@@ -21,10 +21,21 @@ export interface PublicClub {
   bookingWindowDays: number;
   /** Si es false, el jugador elige deporte y horario; la API asigna la cancha y no se le muestra. */
   playersChooseCourt: boolean;
+  /** Logo y banner que cargó el club (WebP, la URL no cambia nunca). Null si no los cargó. */
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  /** Fotos del complejo, en el orden que eligió el club (0 a 8). Se ven al tocar el banner. */
+  photos: ClubPhoto[];
   /** Hoy en la zona del club, YYYY-MM-DD. */
   today: string;
   sports: { code: string; name: string }[];
   courts: PublicCourt[];
+}
+
+export interface ClubPhoto {
+  url: string;
+  width: number;
+  height: number;
 }
 
 /** Un club de la landing (GET /public/clubs). */

@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 /**
  * Salida de la pantalla del turno hacia el perfil del club (para reservar otro o ver el club). Sin cuenta no hay
- * "Mis turnos": este link es la única forma de seguir sin tocar el botón de atrás del celular.
+ * "Mis turnos": este link es su única forma de seguir sin tocar el botón de atrás del celular.
  */
 export function BackToClub({ slug, clubName, tone }: { slug: string; clubName: string; tone: 'onPrimary' | 'light' }) {
   const box = tone === 'onPrimary' ? 'border-primary-foreground/40' : 'bg-card';

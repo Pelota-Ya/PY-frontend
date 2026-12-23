@@ -55,6 +55,13 @@ it.each(['a%3B%20py_session%3Dx', 'a.b.c%0D%0Ax'])('no reenvía una sesión con 
   expect(sent().has('cookie')).toBe(false);
 });
 
+it.each(['bookings', 'cancel-booking'])('deja pasar los turnos de la cuenta: %s', async (action) => {
+  upstream.mockResolvedValue(new Response('{}'));
+  const req = new NextRequest(`http://web.test/api/player/${action}`, { method: 'POST', body: '{}' });
+  expect((await POST(req, ctx(action))).status).toBe(200);
+  expect(String(upstream.mock.calls[0]![0])).toMatch(new RegExp(`/public/player/${action}$`));
+});
+
 it('no deja llegar a otras rutas de la API', async () => {
   const res = await GET(new NextRequest('http://web.test/api/player/x'), ctx('../clubs'));
   expect(res.status).toBe(404);

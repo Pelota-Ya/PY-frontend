@@ -15,6 +15,7 @@ import { TrackView } from '@/components/track-view';
 import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useBookingPlayer } from '@/hooks/use-booking-player';
+import { JUST_BOOKED_KEY } from '@/hooks/use-player';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
 import { useTurnstile } from '@/hooks/use-turnstile';
 import { ApiError } from '@/lib/api-client';
@@ -158,6 +159,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
       track(slug, 'booked');
       person.remember();
       // replace: "atrás" vuelve a la grilla, no a un formulario de un horario que ya es suyo.
+      sessionStorage.setItem(JUST_BOOKED_KEY, b.manageToken);
       router.replace(`/${slug}/reserva/${b.manageToken}?nueva=1`);
     } catch (err) {
       let reason = reasonOf(err);

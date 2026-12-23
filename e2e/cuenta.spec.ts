@@ -1,9 +1,10 @@
 import { expect, type Request, test } from '@playwright/test';
 import { clubDate, newPhone, seed } from './support';
 
-test('crea una cuenta con email, vuelve al turno elegido y la próxima vez no carga sus datos', async ({
+test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela desde otro celular, y no recarga sus datos', async ({
   page,
 }, info) => {
+  test.slow(); // Recorre dos celulares y cinco reservas: no entra en los 30 s de una prueba.
   const { club } = seed();
   const email = `jugador-${Date.now()}@prueba.test`;
   const password = `clave-${Date.now()}`;
@@ -33,9 +34,11 @@ test('crea una cuenta con email, vuelve al turno elegido y la próxima vez no ca
   await expect(page.getByLabel('Nombre y apellido')).toHaveValue('Juana Prueba');
   await page.getByLabel('Tu celular').fill(phone);
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/player/me') && r.request().method() === 'PATCH');
+  const linked = page.waitForResponse((r) => r.url().endsWith('/api/player/bookings'));
   await page.getByRole('button', { name: 'Confirmar turno' }).click();
   await expect(page).toHaveURL(/\/reserva\/[^/]+$/);
   expect((await saved).ok()).toBe(true);
+  expect((await linked).ok()).toBe(true);
   // "Atrás" vuelve a los horarios, no a la confirmación de un turno que ya es suyo.
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/${club.slug}\\?`));
@@ -43,7 +46,8 @@ test('crea una cuenta con email, vuelve al turno elegido y la próxima vez no ca
   // Otro dispositivo: sin nada guardado en el navegador, los datos salen de la cuenta.
   await page.context().clearCookies();
   await page.evaluate(() => localStorage.clear());
-  await page.goto('/login');
+  await page.goto('/mis-turnos');
+  await page.getByRole('button', { name: 'Entrar o crear cuenta' }).click();
   await page.getByRole('button', { name: '¿Ya tenés cuenta? Entrá' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Contraseña').fill('no-es-esta');
@@ -51,7 +55,15 @@ test('crea una cuenta con email, vuelve al turno elegido y la próxima vez no ca
   await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
   await page.getByLabel('Contraseña').fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Tu cuenta', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/mis-turnos$/);
+  const mine = page.getByRole('region', { name: 'Por jugar' }).getByRole('listitem');
+  await expect(mine).toHaveCount(1);
+  await expect(mine.getByRole('link', { name: club.name })).toBeVisible();
+  await mine.getByRole('button', { name: 'Cancelar turno' }).click();
+  await mine.getByRole('button', { name: 'Sí, cancelar turno' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Cancelaste el turno' })).toBeFocused();
+  await expect(mine).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Anteriores' }).getByText('Lo cancelaste')).toBeVisible();
 
   // Un celular viejo recordado en el navegador no le gana al de la cuenta.
   await page.evaluate(() => localStorage.setItem('cy:player', JSON.stringify({ name: 'Otra', phone: '2923400000' })));
@@ -68,7 +80,7 @@ test('crea una cuenta con email, vuelve al turno elegido y la próxima vez no ca
   await page.reload();
   await expect(page.getByText(digits)).toBeVisible();
   // Alcanza con ver qué manda: si llegara a la API, la suite pasaría el tope de 5 reservas por minuto.
-  await page.route('**/bookings', (route) =>
+  await page.route('**/public/clubs/*/bookings', (route) =>
     route.fulfill({ json: { manageToken: 'de-mentira' }, headers: { 'Access-Control-Allow-Origin': '*' } }),
   );
   const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/bookings'));

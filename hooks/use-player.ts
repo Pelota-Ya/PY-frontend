@@ -6,6 +6,9 @@ import { playerService } from '@/lib/services/player.service';
 import type { PlayerSession } from '@/lib/types/player';
 
 const KEY = ['player'];
+export const PLAYER_BOOKINGS_KEY = ['player-bookings'];
+/** Token del turno que se acaba de reservar en esta pestaña: solo ese se suma a la cuenta. */
+export const JUST_BOOKED_KEY = 'py_just_booked';
 
 /** La cuenta del jugador, si entró. Si la API no responde se sigue sin cuenta: reservar no depende de esto. */
 export function usePlayer() {
@@ -24,6 +27,7 @@ export function usePlayer() {
     // Un `me` que salió antes traería la sesión anterior y pisaría esta.
     await client.cancelQueries({ queryKey: KEY });
     client.setQueryData(KEY, session);
+    client.removeQueries({ queryKey: PLAYER_BOOKINGS_KEY }); // Pueden ser de otra persona.
     const p = session.player;
     const phone = p?.phone ?? knownPhone;
     if (p && phone) savePlayer({ name: p.name, phone });

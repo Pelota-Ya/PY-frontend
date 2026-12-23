@@ -54,6 +54,11 @@ export function dayParts(date: string) {
   return { weekday: WEEKDAYS[dow], day: d, month: m };
 }
 
+/** "diciembre" */
+export function monthName(date: string): string {
+  return MONTHS[parts(date).m - 1];
+}
+
 /** "mar 1/12" */
 export function formatDayShort(date: string): string {
   const { weekday, day, month } = dayParts(date);

@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 
-const ACTIONS = new Set(['me', 'google', 'register', 'login', 'logout']);
+const ACTIONS = new Set(['me', 'google', 'register', 'login', 'logout', 'bookings', 'cancel-booking']);
 const SESSION_COOKIE = 'py_player_session';
 
 const failure = (status: number, code: string, message: string) =>

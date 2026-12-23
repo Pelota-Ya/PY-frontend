@@ -10,7 +10,7 @@ import { formatDayLong, formatDayShort, formatTime, localDate, courtLabel } from
 import type { PublicBooking } from '@/lib/types/public';
 
 /** El club pidió aprobar las reservas de números nuevos: el horario está tomado, falta el OK del club. */
-export function PendingScreen({ b, token }: { b: PublicBooking; token: string }) {
+export function PendingScreen({ b, onCancel }: { b: PublicBooking; onCancel: () => Promise<void> }) {
   const tz = b.club.timezone;
   const date = localDate(b.startsAt, tz);
   return (
@@ -45,7 +45,9 @@ export function PendingScreen({ b, token }: { b: PublicBooking; token: string })
         </Card>
         <AccountOffer />
       </div>
-      <CancelSection b={b} token={token} tone="light" />
+      <div className="mt-6 px-5">
+        <CancelSection b={b} onCancel={onCancel} tone="light" />
+      </div>
     </main>
   );
 }

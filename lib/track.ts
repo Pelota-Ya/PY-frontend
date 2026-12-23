@@ -16,7 +16,6 @@ const MAX_SECONDS = 86_400;
 
 const VIEWS: VisitEventName[] = [
   'club_view',
-  'times_view',
   'confirm_view',
   'no_slots',
   'account_offer_view',

@@ -1,13 +1,11 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Button, Card } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
 import { canCancelOnline } from '@/lib/booking-status';
 import { formatDayShort, formatTime, localDate, courtLabel } from '@/lib/format';
-import { bookingsService } from '@/lib/services/public.service';
 import type { PublicBooking } from '@/lib/types/public';
 
 /** Link de teléfono del club: en el celular, un toque y llama. */
@@ -19,17 +17,17 @@ export function ClubPhoneLink({ phone }: { phone: string }) {
   );
 }
 
-/** Cancelar desde el link: una pendiente siempre; una confirmada, hasta el límite de la política del club. */
+/** Cancelar la reserva: una pendiente siempre; una confirmada, hasta el límite de la política del club. */
 export function CancelSection({
   b,
-  token,
+  onCancel,
   tone = 'onPrimary',
 }: {
   b: PublicBooking;
-  token: string;
+  onCancel: () => Promise<void>;
   tone?: 'onPrimary' | 'light';
 }) {
-  const qc = useQueryClient();
+  const titleId = useId();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +38,7 @@ export function CancelSection({
 
   if (!canCancelOnline(b)) {
     return (
-      <p className={`mt-6 px-6 text-center text-sm ${muted}`}>
+      <p className={`px-1 text-center text-sm ${muted}`}>
         Ya pasó el plazo para cancelar online. Si no podés ir, avisale al club
         {b.club.phone && (
           <>
@@ -53,7 +51,7 @@ export function CancelSection({
     );
   }
   return (
-    <div className="mt-6 px-5">
+    <div>
       {!asking ? (
         <div className={`flex flex-col items-center text-center text-sm ${muted}`}>
           <p>
@@ -76,11 +74,11 @@ export function CancelSection({
           </button>
         </div>
       ) : (
-        <Card className="p-4 text-foreground" role="alertdialog" aria-labelledby="cancel-title">
+        <Card className="p-4 text-foreground" role="alertdialog" aria-labelledby={titleId}>
           <div className="flex items-start gap-3">
             <AlertTriangle className="size-6 shrink-0 text-destructive" aria-hidden />
             <div>
-              <h2 id="cancel-title" className="text-xl font-bold">
+              <h2 id={titleId} className="text-xl font-bold">
                 ¿Cancelar tu {what}?
               </h2>
               <p className="text-sm text-muted-foreground">
@@ -102,8 +100,7 @@ export function CancelSection({
                 setBusy(true);
                 setError(null);
                 try {
-                  const updated = await bookingsService.cancel(token);
-                  qc.setQueryData(['booking', token], updated);
+                  await onCancel();
                 } catch (e) {
                   setError(e instanceof ApiError ? e.message : 'No pudimos cancelar. Probá de nuevo.');
                   setBusy(false);

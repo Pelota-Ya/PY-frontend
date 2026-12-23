@@ -22,6 +22,7 @@ Next.js 15.5 (App Router, webpack: Turbopack rompe con Tailwind 4.3) + React 19 
 /[slug]/reservar/confirmar       Nombre + teléfono + resumen + política de cancelación
 /[slug]/reserva/[token]          Confirmación / gestión: ver, agendar, compartir, cancelar
 /login?volver=…                  Cuenta opcional del jugador: Google o email. Vuelve al turno elegido
+/mis-turnos                     Turnos de la cuenta, de todos los clubes: verlos y cancelarlos (`components/account/my-bookings.tsx`)
 /                                Landing: buscador de clubes (piloto y activos, orden aleatorio) + "Cómo funciona" para clubes
 ```
 
@@ -32,7 +33,7 @@ El estado de la selección (día, horario, cancha) vive en la **URL** (`?fecha=2
 ## Reglas específicas
 
 - Página del club renderizada en el server con metadata Open Graph (preview linda en WhatsApp). Skill `/link-whatsapp`.
-- Reservar **nunca** exige cuenta: es opcional y solo autocompleta nombre y celular (`hooks/use-player.ts`). El registro se ofrece **después** de reservar (`components/account/account-offer.tsx`); al confirmar hay solo un link discreto. El script de Google se carga únicamente en `/login`. Los pedidos de cuenta pasan por `app/api/player/[action]` (no directo a la API), para que Safari no borre la sesión a los 7 días. Datos del jugador (nombre/teléfono) se recuerdan en `localStorage` **solo** para autocompletar la próxima vez, con opción "No soy yo".
+- Reservar **nunca** exige cuenta: es opcional, autocompleta nombre y celular (`hooks/use-player.ts`) y junta los turnos en `/mis-turnos`. Un turno queda en la cuenta cuando quien acaba de reservar (`nueva=1`) tiene la sesión abierta o entra desde ahí; nunca se buscan turnos por celular, porque nadie verifica el número. El registro se ofrece **después** de reservar (`components/account/account-offer.tsx`); al confirmar hay solo un link discreto. El script de Google se carga únicamente en `/login`. Los pedidos de cuenta pasan por `app/api/player/[action]` (no directo a la API), para que Safari no borre la sesión a los 7 días. Datos del jugador (nombre/teléfono) se recuerdan en `localStorage` **solo** para autocompletar la próxima vez, con opción "No soy yo".
 - Mostrar siempre precio y duración antes de confirmar.
 - 409 `SLOT_TAKEN` es un caso normal, no un error raro: refrescar la grilla y sugerir el horario libre más cercano.
 

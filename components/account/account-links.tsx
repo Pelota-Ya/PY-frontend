@@ -6,12 +6,15 @@ import { useState } from 'react';
 import { usePlayer } from '@/hooks/use-player';
 import { loginHref } from '@/lib/return-path';
 
-/** Link de la portada: entrar o, con sesión, ver la cuenta. */
+/** Link de la portada: entrar o, con sesión, ver sus turnos. */
 export function AccountNavLink() {
   const { player } = usePlayer();
   return (
-    <Link href="/login" className="inline-flex h-11 items-center px-2 text-[15px] font-semibold text-white/85">
-      {player ? 'Mi cuenta' : 'Entrar'}
+    <Link
+      href={player ? '/mis-turnos' : '/login'}
+      className="inline-flex h-11 items-center px-2 text-[15px] font-semibold text-white/85"
+    >
+      {player ? 'Mis turnos' : 'Entrar'}
     </Link>
   );
 }

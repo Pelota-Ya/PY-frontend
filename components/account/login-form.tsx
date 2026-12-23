@@ -118,8 +118,19 @@ export function LoginForm() {
             Entraste como <b>{player.name || player.email}</b>. Tus datos se completan solos al reservar.
           </p>
           <ButtonLink href={back ?? '/'} replace={!!back}>
-            {isFromBooking ? 'Ver mi turno' : back ? 'Seguir con el turno' : 'Buscar un club'}
+            {isFromBooking
+              ? 'Ver mi turno'
+              : back === '/mis-turnos'
+                ? 'Ver mis turnos'
+                : back
+                  ? 'Seguir con el turno'
+                  : 'Buscar un club'}
           </ButtonLink>
+          {!back && (
+            <ButtonLink variant="ghost" href="/mis-turnos">
+              Mis turnos
+            </ButtonLink>
+          )}
           <Button variant="ghost" disabled={sending} onClick={() => run(logout)}>
             Cerrar sesión
           </Button>

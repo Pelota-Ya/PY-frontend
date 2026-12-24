@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newPhone, ownerBooking, seed, setApprovalForNew, setWebBookings } from './support';
+import { clubDate, newPhone, ownerBooking, seed, setApprovalForNew, setWebBookings } from './support';
 
 /**
  * Del link del club a la grilla de pasado mañana (lejos de "muy encima" y del cambio de día). Devuelve la fecha
@@ -92,6 +92,30 @@ test.describe('reserva del jugador', () => {
     await expect(page.getByRole('heading', { name: 'Ese horario ya no está libre' })).toBeVisible();
     await page.getByRole('link', { name: 'Ver horarios libres' }).click();
     await expect(page.getByRole('button', { name: `${time}, ocupado` })).toBeDisabled();
+  });
+
+  test('con el link de un día que ya pasó, lo dice y lleva a los horarios libres', async ({ page }) => {
+    const { club, courts } = seed();
+    const date = await openGrid(page);
+    await slot(page, '13:00').click();
+    const link = new URL(
+      await page.getByRole('link', { name: 'Continuar' }).evaluate((a: HTMLAnchorElement) => a.href),
+    );
+    const yesterday = clubDate(-1);
+    link.searchParams.set('fecha', yesterday);
+    link.searchParams.set('hora', `${yesterday}T16:00:00.000Z`);
+    link.searchParams.set('cancha', courts[0].id);
+    await page.goto(link.toString());
+
+    await expect(page.getByRole('heading', { name: 'Ese día ya pasó' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Ver horarios libres' }).click();
+    // Sin la fecha vieja: la grilla abre en un día que se puede reservar.
+    await expect(page.getByRole('heading', { level: 1, name: club.name })).toBeVisible();
+    await expect(page).not.toHaveURL(new RegExp(yesterday));
+    await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
+    await expect(page).toHaveURL(new RegExp(`fecha=${date}`));
+    await expect(slot(page, '13:00')).toBeEnabled();
   });
 
   test('si el club aprueba a mano las reservas nuevas, el jugador ve que su turno espera confirmación', async ({

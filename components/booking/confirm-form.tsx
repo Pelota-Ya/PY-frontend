@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { inputRule, isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
 import { AccountBar } from '@/components/account/account-links';
 import { AccountData } from '@/components/booking/account-data';
+import { BOOKING_COLUMN } from '@/components/booking/booking-column';
 import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
 import { ConfirmError } from '@/components/booking/confirm-error';
 import { RecurringOption } from '@/components/booking/recurring-option';
@@ -23,6 +24,7 @@ import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, lo
 import { dayOfSlot } from '@/lib/booking-query';
 import { bookingsService } from '@/lib/services/public.service';
 import { reasonOf, track, wantedSlot } from '@/lib/track';
+import { cn } from '@/lib/utils';
 
 export function ConfirmForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -74,17 +76,19 @@ export function ConfirmForm({ slug }: { slug: string }) {
   if (suspended) return <ClubSuspended {...suspended} withTitle />;
   if (loadError) {
     return (
-      <main role="alert" className="flex flex-col gap-4 p-5">
-        <h1 className="text-2xl font-bold">No pudimos cargar el turno</h1>
-        <p className="text-muted-foreground">{loadError.message}</p>
-        <Button
-          onClick={() => {
-            void club.refetch();
-            void day.refetch();
-          }}
-        >
-          Reintentar
-        </Button>
+      <main role="alert" className="py-5">
+        <div className={cn('flex flex-col gap-4 px-5', BOOKING_COLUMN)}>
+          <h1 className="text-2xl font-bold">No pudimos cargar el turno</h1>
+          <p className="text-muted-foreground">{loadError.message}</p>
+          <Button
+            onClick={() => {
+              void club.refetch();
+              void day.refetch();
+            }}
+          >
+            Reintentar
+          </Button>
+        </div>
       </main>
     );
   }
@@ -96,24 +100,26 @@ export function ConfirmForm({ slug }: { slug: string }) {
   const sportName = c?.sports.find((s) => s.code === p.sport)?.name ?? '';
   if (!c || !date || !p.time || !court) {
     return (
-      <main className="flex flex-col gap-4 p-5">
-        {/* Si se ocupó al confirmar, el motivo ya se anotó en el envío. Sin hora en el link no se ocupó nada. */}
-        {p.time && !sending && error?.code !== 'SLOT_TAKEN' && (
-          <TrackView
-            slug={slug}
-            name="confirm_error"
-            detail="slot_taken"
-            wanted={club.data ? wantedSlot(p.time, club.data.timezone) : undefined}
-          />
-        )}
-        <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
-        <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
-        <ButtonLink
-          href={`/${slug}?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}
-          onClick={() => track(slug, 'went_back')}
-        >
-          Ver horarios libres
-        </ButtonLink>
+      <main className="py-5">
+        <div className={cn('flex flex-col gap-4 px-5', BOOKING_COLUMN)}>
+          {/* Si se ocupó al confirmar, el motivo ya se anotó en el envío. Sin hora en el link no se ocupó nada. */}
+          {p.time && !sending && error?.code !== 'SLOT_TAKEN' && (
+            <TrackView
+              slug={slug}
+              name="confirm_error"
+              detail="slot_taken"
+              wanted={club.data ? wantedSlot(p.time, club.data.timezone) : undefined}
+            />
+          )}
+          <h1 className="text-2xl font-bold">Ese horario ya no está libre</h1>
+          <p className="text-muted-foreground">Alguien lo reservó recién. Elegí otro, te mostramos los que quedan.</p>
+          <ButtonLink
+            href={`/${slug}?deporte=${p.sport ?? ''}&fecha=${date ?? ''}`}
+            onClick={() => track(slug, 'went_back')}
+          >
+            Ver horarios libres
+          </ButtonLink>
+        </div>
       </main>
     );
   }
@@ -197,152 +203,157 @@ export function ConfirmForm({ slug }: { slug: string }) {
   const limit = new Date(new Date(p.time).getTime() - c.cancellationHours * 3600_000);
 
   return (
-    <main className="min-h-dvh px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-10">
-      <TrackView slug={slug} name="confirm_view" />
-      <header className="flex items-center gap-3 pb-4">
-        <Link
-          href={backHref}
-          onClick={() => track(slug, 'went_back')}
-          aria-label="Volver a los horarios"
-          className="grid size-11 place-items-center rounded-xl border bg-card"
-        >
-          <ArrowLeft className="size-5" />
-        </Link>
-        <h1 className="text-[26px] font-bold">Confirmá tu turno</h1>
-      </header>
-
-      <Card className="border-slot-free-border bg-secondary px-4 py-1">
-        {[
-          ['Cuándo', `${formatDayLong(localDate(p.time, c.timezone))} · ${formatTime(p.time, c.timezone)}`],
-          ['Dónde', `${c.playersChooseCourt ? court.courtName : sportName} · ${c.name}`],
-          ['Precio', `${formatPrice(court.price)} en el club`],
-        ].map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 border-b border-dashed border-border py-2.5 last:border-0">
-            <span className="text-muted-foreground">{k}</span>
-            <b className="text-right">{v}</b>
-          </div>
-        ))}
-      </Card>
-
-      <AccountBar onLogout={clearPlayer} disabled={waiting || sending} />
-
-      <form ref={formRef} onSubmit={submit} className="mt-3 flex flex-col gap-4" noValidate>
-        {fromAccount ? (
-          <AccountData name={name} phone={phone} onEdit={person.edit} />
-        ) : (
-          <>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">Nombre y apellido</span>
-              <input
-                id="name"
-                name="name"
-                required
-                {...inputRule('nombre', 60)}
-                autoComplete="name"
-                autoFocus={person.editing}
-                value={name}
-                onChange={(e) => person.changeName(e.target.value)}
-                onBlur={() => setTouched((t) => ({ ...t, name: true }))}
-                aria-invalid={touched.name && !!nameError}
-                aria-describedby={touched.name && nameError ? 'name-error' : undefined}
-                className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
-              />
-              {touched.name && nameError && (
-                <span id="name-error" className="text-[13px] font-semibold text-destructive">
-                  {nameError}
-                </span>
-              )}
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">Tu celular</span>
-              <input
-                id="phone"
-                name="phone"
-                required
-                {...inputRule('telefono', 20)}
-                autoComplete="tel"
-                // Si la API rechazó el celular de la cuenta, el campo recién aparece ahora.
-                autoFocus={!!phoneApiError}
-                placeholder="11 2345-6789"
-                aria-describedby={touched.phone && phoneError ? 'phone-error phone-help' : 'phone-help'}
-                aria-invalid={touched.phone && !!phoneError}
-                value={phone}
-                onChange={(e) => {
-                  person.changePhone(e.target.value);
-                  setPhoneApiError(null);
-                  clearLimit();
-                }}
-                onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
-                className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
-              />
-              {touched.phone && phoneError && (
-                <span id="phone-error" className="text-[13px] font-semibold text-destructive">
-                  {phoneError}
-                </span>
-              )}
-              <span id="phone-help" className="text-[13px] text-muted-foreground">
-                Es para que el club pueda avisarte si pasa algo con el turno.
-              </span>
-            </label>
-          </>
-        )}
-        {person.remembered && !player && (
-          <button
-            type="button"
-            className="self-start text-[13px] font-semibold text-primary underline"
-            onClick={clearPlayer}
+    <main className="min-h-dvh pt-[max(1rem,env(safe-area-inset-top))] pb-10">
+      <div className={cn('px-5', BOOKING_COLUMN)}>
+        <TrackView slug={slug} name="confirm_view" />
+        <header className="flex items-center gap-3 pb-4">
+          <Link
+            href={backHref}
+            onClick={() => track(slug, 'went_back')}
+            aria-label="Volver a los horarios"
+            className="grid size-11 place-items-center rounded-xl border bg-card"
           >
-            No soy {name.split(' ')[0] || 'yo'}
-          </button>
-        )}
+            <ArrowLeft className="size-5" />
+          </Link>
+          <h1 className="text-[26px] font-bold">Confirmá tu turno</h1>
+        </header>
 
-        <RecurringOption checked={wantsRecurring} onChange={setWantsRecurring} time={p.time} timezone={c.timezone} />
+        <Card className="border-slot-free-border bg-secondary px-4 py-1">
+          {[
+            ['Cuándo', `${formatDayLong(localDate(p.time, c.timezone))} · ${formatTime(p.time, c.timezone)}`],
+            ['Dónde', `${c.playersChooseCourt ? court.courtName : sportName} · ${c.name}`],
+            ['Precio', `${formatPrice(court.price)} en el club`],
+          ].map(([k, v]) => (
+            <div
+              key={k}
+              className="flex justify-between gap-4 border-b border-dashed border-border py-2.5 last:border-0"
+            >
+              <span className="text-muted-foreground">{k}</span>
+              <b className="text-right">{v}</b>
+            </div>
+          ))}
+        </Card>
 
-        <p className="flex items-center gap-2 text-sm">
-          <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden />
-          Podés cancelar sin cargo hasta el {formatDayShort(localDate(limit.toISOString(), c.timezone))} a las{' '}
-          {formatTime(limit.toISOString(), c.timezone)}.
-        </p>
+        <AccountBar onLogout={clearPlayer} disabled={waiting || sending} />
 
-        {error && (
-          <ConfirmError
-            error={error}
-            clubPhone={c.phone}
-            slug={slug}
-            whatsappText={`Hola, quiero reservar ${sportName} el ${formatDayShort(localDate(p.time, c.timezone))} a las ${formatTime(p.time, c.timezone)} y la web no me deja con mi número (${phone}).`}
-            backToGrid={`/${slug}?deporte=${p.sport ?? ''}&fecha=${date}`}
-          />
-        )}
+        <form ref={formRef} onSubmit={submit} className="mt-3 flex flex-col gap-4" noValidate>
+          {fromAccount ? (
+            <AccountData name={name} phone={phone} onEdit={person.edit} />
+          ) : (
+            <>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold">Nombre y apellido</span>
+                <input
+                  id="name"
+                  name="name"
+                  required
+                  {...inputRule('nombre', 60)}
+                  autoComplete="name"
+                  autoFocus={person.editing}
+                  value={name}
+                  onChange={(e) => person.changeName(e.target.value)}
+                  onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                  aria-invalid={touched.name && !!nameError}
+                  aria-describedby={touched.name && nameError ? 'name-error' : undefined}
+                  className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
+                />
+                {touched.name && nameError && (
+                  <span id="name-error" className="text-[13px] font-semibold text-destructive">
+                    {nameError}
+                  </span>
+                )}
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold">Tu celular</span>
+                <input
+                  id="phone"
+                  name="phone"
+                  required
+                  {...inputRule('telefono', 20)}
+                  autoComplete="tel"
+                  // Si la API rechazó el celular de la cuenta, el campo recién aparece ahora.
+                  autoFocus={!!phoneApiError}
+                  placeholder="11 2345-6789"
+                  aria-describedby={touched.phone && phoneError ? 'phone-error phone-help' : 'phone-help'}
+                  aria-invalid={touched.phone && !!phoneError}
+                  value={phone}
+                  onChange={(e) => {
+                    person.changePhone(e.target.value);
+                    setPhoneApiError(null);
+                    clearLimit();
+                  }}
+                  onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+                  className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
+                />
+                {touched.phone && phoneError && (
+                  <span id="phone-error" className="text-[13px] font-semibold text-destructive">
+                    {phoneError}
+                  </span>
+                )}
+                <span id="phone-help" className="text-[13px] text-muted-foreground">
+                  Es para que el club pueda avisarte si pasa algo con el turno.
+                </span>
+              </label>
+            </>
+          )}
+          {person.remembered && !player && (
+            <button
+              type="button"
+              className="self-start text-[13px] font-semibold text-primary underline"
+              onClick={clearPlayer}
+            >
+              No soy {name.split(' ')[0] || 'yo'}
+            </button>
+          )}
 
-        {/* Captcha invisible: solo aparece si Cloudflare necesita que el jugador confirme que es una persona. */}
-        <div ref={captcha.containerRef} className="empty:hidden" />
-        {captcha.status === 'error' && (
-          <div role="alert" className="text-sm text-destructive">
-            <p>No pudimos cargar la verificación de seguridad. Revisá tu conexión y probá de nuevo.</p>
-            {captcha.available && (
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center font-bold underline"
-                onClick={captcha.retry}
-              >
-                Reintentar
-              </button>
-            )}
-          </div>
-        )}
+          <RecurringOption checked={wantsRecurring} onChange={setWantsRecurring} time={p.time} timezone={c.timezone} />
 
-        {!limited && (
-          <Button type="submit" disabled={sending || waiting || captcha.status === 'error'}>
-            {sending
-              ? 'Reservando…'
-              : waiting
-                ? 'Verificando…'
-                : captcha.status === 'error'
-                  ? 'Verificación no disponible'
-                  : 'Confirmar turno'}
-          </Button>
-        )}
-      </form>
+          <p className="flex items-center gap-2 text-sm">
+            <CheckCircle2 className="size-5 shrink-0 text-primary" aria-hidden />
+            Podés cancelar sin cargo hasta el {formatDayShort(localDate(limit.toISOString(), c.timezone))} a las{' '}
+            {formatTime(limit.toISOString(), c.timezone)}.
+          </p>
+
+          {error && (
+            <ConfirmError
+              error={error}
+              clubPhone={c.phone}
+              slug={slug}
+              whatsappText={`Hola, quiero reservar ${sportName} el ${formatDayShort(localDate(p.time, c.timezone))} a las ${formatTime(p.time, c.timezone)} y la web no me deja con mi número (${phone}).`}
+              backToGrid={`/${slug}?deporte=${p.sport ?? ''}&fecha=${date}`}
+            />
+          )}
+
+          {/* Captcha invisible: solo aparece si Cloudflare necesita que el jugador confirme que es una persona. */}
+          <div ref={captcha.containerRef} className="empty:hidden" />
+          {captcha.status === 'error' && (
+            <div role="alert" className="text-sm text-destructive">
+              <p>No pudimos cargar la verificación de seguridad. Revisá tu conexión y probá de nuevo.</p>
+              {captcha.available && (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center font-bold underline"
+                  onClick={captcha.retry}
+                >
+                  Reintentar
+                </button>
+              )}
+            </div>
+          )}
+
+          {!limited && (
+            <Button type="submit" disabled={sending || waiting || captcha.status === 'error'}>
+              {sending
+                ? 'Reservando…'
+                : waiting
+                  ? 'Verificando…'
+                  : captcha.status === 'error'
+                    ? 'Verificación no disponible'
+                    : 'Confirmar turno'}
+            </Button>
+          )}
+        </form>
+      </div>
     </main>
   );
 }

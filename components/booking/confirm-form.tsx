@@ -10,6 +10,7 @@ import { AccountData } from '@/components/booking/account-data';
 import { BOOKING_COLUMN } from '@/components/booking/booking-column';
 import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
 import { ConfirmError } from '@/components/booking/confirm-error';
+import { DayOutOfWindow } from '@/components/booking/day-out-of-window';
 import { RecurringOption } from '@/components/booking/recurring-option';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { TrackView } from '@/components/track-view';
@@ -74,6 +75,8 @@ export function ConfirmForm({ slug }: { slug: string }) {
   // Suspendido al abrir la pantalla o justo al confirmar: mismo aviso, con el WhatsApp para reservar igual.
   const suspended = suspendedFrom(club.error) ?? suspendedFrom(error);
   if (suspended) return <ClubSuspended {...suspended} withTitle />;
+  if (p.time && loadError instanceof ApiError && loadError.code === 'OUT_OF_WINDOW')
+    return <DayOutOfWindow slug={slug} sport={p.sport} time={p.time} message={loadError.message} />;
   if (loadError) {
     return (
       <main role="alert" className="py-5">

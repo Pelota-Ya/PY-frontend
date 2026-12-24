@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { AccountOffer } from '@/components/account/account-offer';
 import { BackToClub } from '@/components/booking/back-to-club';
+import { BOOKING_COLUMN } from '@/components/booking/booking-column';
 import { BookingDoneSkeleton } from '@/components/booking/booking-skeletons';
 import { CancelledScreen, PendingScreen } from '@/components/booking/booking-state-screens';
 import { CancelSection } from '@/components/booking/cancel-section';
@@ -19,6 +20,7 @@ import { formatDayLong, formatDayShort, formatPrice, formatTime, localDate, cour
 import { playerService } from '@/lib/services/player.service';
 import { bookingsService } from '@/lib/services/public.service';
 import type { PublicBooking } from '@/lib/types/public';
+import { cn } from '@/lib/utils';
 
 export function BookingDone({ token }: { token: string }) {
   const isNew = useSearchParams().get('nueva') === '1';
@@ -38,7 +40,8 @@ export function BookingDone({ token }: { token: string }) {
     );
   }, [isMine, token, qc]);
   if (q.isLoading) return <BookingDoneSkeleton />;
-  if (q.error || !q.data) return <p className="p-5">{q.error?.message ?? 'No encontramos esa reserva.'}</p>;
+  if (q.error || !q.data)
+    return <p className={cn('p-5', BOOKING_COLUMN)}>{q.error?.message ?? 'No encontramos esa reserva.'}</p>;
   const b = q.data;
   const screen = bookingScreen(b);
   const cancel = async () => {
@@ -58,80 +61,82 @@ function Confirmed({ b, onCancel, isNew }: { b: PublicBooking; onCancel: () => P
 
   return (
     <main className="min-h-dvh bg-primary pb-10 text-primary-foreground">
-      <BackToClub slug={b.club.slug} clubName={b.club.name} tone="onPrimary" />
-      <div className="flex flex-col items-center px-6 pt-4 text-center">
-        <div className="grid size-[92px] place-items-center rounded-full bg-accent text-accent-foreground">
-          <Check className="size-11" strokeWidth={3} aria-hidden />
+      <div className={BOOKING_COLUMN}>
+        <BackToClub slug={b.club.slug} clubName={b.club.name} tone="onPrimary" />
+        <div className="flex flex-col items-center px-6 pt-4 text-center">
+          <div className="grid size-[92px] place-items-center rounded-full bg-accent text-accent-foreground">
+            <Check className="size-11" strokeWidth={3} aria-hidden />
+          </div>
+          <h1 className="mt-5 text-[40px] leading-none font-bold">
+            {isNew
+              ? `¡Listo${b.customerName ? `, ${b.customerName.split(' ')[0]}` : ''}!`
+              : b.approvedAt
+                ? '¡Confirmado!'
+                : 'Tu turno'}
+          </h1>
+          <p className="mt-2 text-[17px] opacity-90">
+            {b.approvedAt && !isNew && `${b.club.name} confirmó tu reserva. `}
+            Te esperamos el {formatDayLong(date)} a las {formatTime(b.startsAt, tz)}.
+          </p>
         </div>
-        <h1 className="mt-5 text-[40px] leading-none font-bold">
-          {isNew
-            ? `¡Listo${b.customerName ? `, ${b.customerName.split(' ')[0]}` : ''}!`
-            : b.approvedAt
-              ? '¡Confirmado!'
-              : 'Tu turno'}
-        </h1>
-        <p className="mt-2 text-[17px] opacity-90">
-          {b.approvedAt && !isNew && `${b.club.name} confirmó tu reserva. `}
-          Te esperamos el {formatDayLong(date)} a las {formatTime(b.startsAt, tz)}.
-        </p>
-      </div>
 
-      <div className="mt-6 flex flex-col gap-3 px-5">
-        <RecurringRequestNote b={b} />
-        <Card className="px-4 py-1.5 text-foreground">
-          {[
-            [b.club.playersChooseCourt ? 'Cancha' : 'Deporte', courtLabel(b)],
-            ['Horario', `${formatTime(b.startsAt, tz)} – ${formatTime(b.endsAt, tz)}`],
-            ['A pagar en el club', b.price !== null ? formatPrice(b.price) : '—'],
-            ['Código', b.code ?? '—'],
-          ].map(([k, v]) => (
-            <div key={k} className="flex justify-between border-b border-dashed border-border py-2.5 last:border-0">
-              <span className="text-muted-foreground">{k}</span>
-              <b>{v}</b>
-            </div>
-          ))}
-        </Card>
-      </div>
+        <div className="mt-6 flex flex-col gap-3 px-5">
+          <RecurringRequestNote b={b} />
+          <Card className="px-4 py-1.5 text-foreground">
+            {[
+              [b.club.playersChooseCourt ? 'Cancha' : 'Deporte', courtLabel(b)],
+              ['Horario', `${formatTime(b.startsAt, tz)} – ${formatTime(b.endsAt, tz)}`],
+              ['A pagar en el club', b.price !== null ? formatPrice(b.price) : '—'],
+              ['Código', b.code ?? '—'],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between border-b border-dashed border-border py-2.5 last:border-0">
+                <span className="text-muted-foreground">{k}</span>
+                <b>{v}</b>
+              </div>
+            ))}
+          </Card>
+        </div>
 
-      <div className="mt-4 flex flex-col gap-2.5 px-5">
-        <ButtonLink
-          variant="accent"
-          href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <MessageCircle aria-hidden /> Avisarle al equipo
-        </ButtonLink>
-        <div className="grid grid-cols-2 gap-2.5">
-          <Button
-            variant="ghostOnPrimary"
-            onClick={() => {
-              const url = URL.createObjectURL(new Blob([bookingIcs(b)], { type: 'text/calendar' }));
-              const a = Object.assign(document.createElement('a'), {
-                href: url,
-                download: `turno-${b.code ?? 'cancha'}.ics`,
-              });
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
-          >
-            <CalendarPlus aria-hidden /> Agendar
-          </Button>
+        <div className="mt-4 flex flex-col gap-2.5 px-5">
           <ButtonLink
-            variant="ghostOnPrimary"
-            className="whitespace-nowrap"
-            href={mapsHref}
+            variant="accent"
+            href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
             target="_blank"
             rel="noreferrer"
           >
-            <Navigation aria-hidden /> Cómo llegar
+            <MessageCircle aria-hidden /> Avisarle al equipo
           </ButtonLink>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button
+              variant="ghostOnPrimary"
+              onClick={() => {
+                const url = URL.createObjectURL(new Blob([bookingIcs(b)], { type: 'text/calendar' }));
+                const a = Object.assign(document.createElement('a'), {
+                  href: url,
+                  download: `turno-${b.code ?? 'cancha'}.ics`,
+                });
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              <CalendarPlus aria-hidden /> Agendar
+            </Button>
+            <ButtonLink
+              variant="ghostOnPrimary"
+              className="whitespace-nowrap"
+              href={mapsHref}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Navigation aria-hidden /> Cómo llegar
+            </ButtonLink>
+          </div>
+          <AccountOffer />
         </div>
-        <AccountOffer />
-      </div>
 
-      <div className="mt-6 px-5">
-        <CancelSection b={b} onCancel={onCancel} />
+        <div className="mt-6 px-5">
+          <CancelSection b={b} onCancel={onCancel} />
+        </div>
       </div>
     </main>
   );

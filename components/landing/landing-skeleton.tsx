@@ -18,7 +18,7 @@ export function ClubFinderSkeleton() {
             <Skeleton key={i} className="h-11 shrink-0 rounded-full" style={{ width: w }} />
           ))}
         </div>
-        <SkeletonLine className="mt-5 h-5 w-20" />
+        <SkeletonLine className="mt-3 h-11 w-20" barClassName="h-3" />
         <div className="mt-2 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div

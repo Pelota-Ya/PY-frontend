@@ -1,3 +1,4 @@
+import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { AccountNavLink } from '@/components/account/account-links';
@@ -5,6 +6,7 @@ import { ClubFinder } from '@/components/landing/club-finder';
 import { HowItWorks } from '@/components/landing/how-it-works';
 import { ClubFinderSkeleton } from '@/components/landing/landing-skeleton';
 import { Logo } from '@/components/landing/logo';
+import { initialProvince, PROVINCE_COOKIE } from '@/lib/directory';
 import { clubsService } from '@/lib/services/public.service';
 import { SUPPORT_WHATSAPP, whatsappUrl } from '@/lib/whatsapp';
 
@@ -78,7 +80,11 @@ async function Directory() {
       <Notice title="Pronto vas a encontrar los clubes acá" text="Estamos sumando los primeros clubes de la zona." />
     );
   }
-  return <ClubFinder clubs={result.clubs} />;
+  // Provincia según la conexión (la calcula Vercel, sin pedir permiso de ubicación). En local no viene.
+  const [h, jar] = await Promise.all([headers(), cookies()]);
+  const detected = h.get('x-vercel-ip-country') === 'AR' ? h.get('x-vercel-ip-country-region') : null;
+  const province = initialProvince(result.clubs, { chosen: jar.get(PROVINCE_COOKIE)?.value, detected });
+  return <ClubFinder clubs={result.clubs} defaultProvince={province} />;
 }
 
 function Notice({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) {

@@ -44,6 +44,8 @@ export interface DirectoryClub {
   slug: string;
   address: string;
   city: string;
+  /** `code`: ISO 3166-2:AR sin "AR-". Null si el equipo todavía no la cargó. */
+  province: { code: string; name: string } | null;
   timezone: string;
   sports: { code: string; name: string }[];
   /** Hoy en la zona del club, YYYY-MM-DD. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allSports, filterClubs, fold, highlight, slotHref } from './directory';
+import { allProvinces, allSports, filterClubs, fold, highlight, initialProvince, slotHref } from './directory';
 import type { DirectoryClub } from './types/public';
 
 const club = (name: string, sports: [string, string][], extra: Partial<DirectoryClub> = {}): DirectoryClub => ({
@@ -7,6 +7,7 @@ const club = (name: string, sports: [string, string][], extra: Partial<Directory
   slug: name.toLowerCase().replace(/\s+/g, '-'),
   address: 'Av. San Martín 1450',
   city: 'Pergamino',
+  province: { code: 'B', name: 'Buenos Aires' },
   timezone: 'America/Argentina/Buenos_Aires',
   sports: sports.map(([code, n]) => ({ code, name: n })),
   today: '2026-12-08',
@@ -42,6 +43,38 @@ describe('buscador de la landing', () => {
     expect(filterClubs([aromos, potrero], '', 'futbol7')).toEqual([potrero]);
     expect(filterClubs([aromos, potrero], 'aromos', 'futbol7')).toEqual([]);
     expect(filterClubs([aromos, potrero], '  ', null)).toEqual([aromos, potrero]);
+  });
+
+  describe('provincia', () => {
+    const cordoba = club('Pádel Norte', [['padel', 'Pádel']], { province: { code: 'X', name: 'Córdoba' } });
+    const unknown = club('Sin Provincia', [['padel', 'Pádel']], { province: null });
+
+    it('filtra junto con lo escrito y el deporte', () => {
+      expect(filterClubs([aromos, cordoba, unknown], '', null, 'X')).toEqual([cordoba]);
+      expect(filterClubs([aromos, cordoba], '', 'padel', 'B')).toEqual([aromos]);
+      expect(filterClubs([aromos, cordoba], 'aromos', null, 'X')).toEqual([]);
+      expect(filterClubs([aromos, cordoba, unknown], '', null, null)).toHaveLength(3);
+      expect(filterClubs([aromos, cordoba], 'cordoba', null)).toEqual([cordoba]);
+    });
+
+    it('lista solo las que tienen clubes, en orden alfabético', () => {
+      expect(allProvinces([cordoba, aromos, unknown, potrero]).map((p) => p.code)).toEqual(['B', 'X']);
+    });
+
+    it('abre con la elegida antes, y si no con la de la conexión', () => {
+      const clubs = [aromos, cordoba];
+      expect(initialProvince(clubs, { detected: 'X' })).toBe('X');
+      expect(initialProvince(clubs, { chosen: 'B', detected: 'X' })).toBe('B');
+      expect(initialProvince(clubs, { chosen: 'todas', detected: 'X' })).toBeNull();
+      expect(initialProvince(clubs, {})).toBeNull();
+    });
+
+    it('no abre con una lista vacía ni esconde clubes sin provincia', () => {
+      expect(initialProvince([aromos, cordoba], { detected: 'M' })).toBeNull();
+      expect(initialProvince([aromos, cordoba], { chosen: 'M', detected: 'X' })).toBe('X');
+      expect(initialProvince([aromos, cordoba, unknown], { detected: 'X' })).toBeNull();
+      expect(initialProvince([aromos, cordoba, unknown], { chosen: 'X' })).toBe('X');
+    });
   });
 
   it('resalta lo buscado respetando las tildes del original', () => {

@@ -5,23 +5,25 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { inputRule, isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
-import { AccountBar } from '@/components/account/account-links';
+import { AccountInvite } from '@/components/account/account-invite';
+import { AccountMenu } from '@/components/account/account-menu';
 import { AccountData } from '@/components/booking/account-data';
 import { BOOKING_COLUMN } from '@/components/booking/booking-column';
 import { ConfirmSkeleton } from '@/components/booking/booking-skeletons';
 import { ConfirmError } from '@/components/booking/confirm-error';
+import { ConfirmSummary } from '@/components/booking/confirm-summary';
 import { DayOutOfWindow } from '@/components/booking/day-out-of-window';
 import { RecurringOption } from '@/components/booking/recurring-option';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
 import { TrackView } from '@/components/track-view';
-import { Button, ButtonLink, Card } from '@/components/ui-pasto';
+import { Button, ButtonLink } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
 import { useBookingPlayer } from '@/hooks/use-booking-player';
 import { JUST_BOOKED_KEY } from '@/hooks/use-player';
 import { useAvailability, useClub } from '@/hooks/use-public-data';
 import { useTurnstile } from '@/hooks/use-turnstile';
 import { ApiError } from '@/lib/api-client';
-import { formatDayLong, formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
+import { formatDayShort, formatPrice, formatTime, groupByTime, localDate } from '@/lib/format';
 import { dayOfSlot } from '@/lib/booking-query';
 import { bookingsService } from '@/lib/services/public.service';
 import { reasonOf, track, wantedSlot } from '@/lib/track';
@@ -63,10 +65,19 @@ export function ConfirmForm({ slug }: { slug: string }) {
 
   const person = useBookingPlayer(waiting || sending);
   const { name, phone, player } = person;
+  // Al salir, el botón tocado desaparece: el foco pasa al primer campo, vacío y sin marcarlo como error.
+  const [cleared, setCleared] = useState(false);
   function clearPlayer() {
     person.clear();
     clearLimit();
+    setTouched({ name: false, phone: false });
+    setCleared(true);
   }
+  useEffect(() => {
+    if (!cleared || player) return;
+    setCleared(false);
+    document.getElementById('name')?.focus();
+  }, [cleared, player]);
 
   const backHref = `/${slug}?${p.query}`;
   if (club.isLoading || day.isLoading || person.isLoading) return <ConfirmSkeleton />;
@@ -218,30 +229,17 @@ export function ConfirmForm({ slug }: { slug: string }) {
           >
             <ArrowLeft className="size-5" />
           </Link>
-          <h1 className="text-[26px] font-bold">Confirmá tu turno</h1>
+          <h1 className="min-w-0 flex-1 text-[26px] leading-tight font-bold">Confirmá tu turno</h1>
+          <AccountMenu onLight onLogout={clearPlayer} disabled={waiting || sending} />
         </header>
 
-        <Card className="border-slot-free-border bg-secondary px-4 py-1">
-          {[
-            ['Cuándo', `${formatDayLong(localDate(p.time, c.timezone))} · ${formatTime(p.time, c.timezone)}`],
-            ['Dónde', `${c.playersChooseCourt ? court.courtName : sportName} · ${c.name}`],
-            ['Precio', `${formatPrice(court.price)} en el club`],
-          ].map(([k, v]) => (
-            <div
-              key={k}
-              className="flex justify-between gap-4 border-b border-dashed border-border py-2.5 last:border-0"
-            >
-              <span className="text-muted-foreground">{k}</span>
-              <b className="text-right">{v}</b>
-            </div>
-          ))}
-        </Card>
+        <ConfirmSummary club={c} startsAt={p.time} sportName={sportName} court={court} />
 
-        <AccountBar onLogout={clearPlayer} disabled={waiting || sending} />
+        <AccountInvite />
 
         <form ref={formRef} onSubmit={submit} className="mt-3 flex flex-col gap-4" noValidate>
-          {fromAccount ? (
-            <AccountData name={name} phone={phone} onEdit={person.edit} />
+          {fromAccount && player ? (
+            <AccountData player={player} onEdit={person.edit} />
           ) : (
             <>
               <label className="flex flex-col gap-1.5">

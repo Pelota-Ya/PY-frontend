@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bookingScreen, canCancelOnline, splitBookings } from './booking-status';
+import { bookingScreen, canCancelOnline, nextBooking, splitBookings } from './booking-status';
+import type { PublicBooking } from './types/public';
 
 const now = new Date('2026-12-01T18:00:00-03:00');
 const until = (h: number) => new Date(now.getTime() + h * 3600_000).toISOString();
@@ -61,4 +62,24 @@ it('splitBookings: por jugar desde el más próximo (incluye el que se está jug
   );
   expect(upcoming.map((x) => x.id)).toEqual(['jugando', 'proximo', 'lejano']);
   expect(past.map((x) => x.id)).toEqual(['cancelado', 'recien-termino', 'ausente']);
+});
+
+describe('nextBooking', () => {
+  const b = (slug: string, start: number) => ({
+    status: 'confirmed' as const,
+    startsAt: until(start),
+    endsAt: until(start + 1),
+    club: { slug } as PublicBooking['club'],
+  });
+
+  it('saltea el que ya empezó y elige el más cercano', () => {
+    expect(nextBooking([b('a', 30), b('a', -0.5), b('b', 3)], undefined, now)?.club.slug).toBe('b');
+  });
+
+  it('con slug mira solo los de ese club', () => {
+    expect(nextBooking([b('a', 30), b('b', 3)], 'a', now)?.startsAt).toBe(until(30));
+    expect(nextBooking([b('b', 3)], 'a', now)).toBeUndefined();
+  });
+
+  it('sin turnos no hay próximo', () => expect(nextBooking([], undefined, now)).toBeUndefined());
 });

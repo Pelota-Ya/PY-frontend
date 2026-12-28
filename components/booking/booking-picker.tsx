@@ -1,6 +1,7 @@
 'use client';
 
 import { Info } from 'lucide-react';
+import { NextBooking } from '@/components/account/next-booking';
 import { BookingBar } from '@/components/booking/booking-bar';
 import { SlotGridSkeleton } from '@/components/booking/booking-skeletons';
 import { DayStrip } from '@/components/booking/day-strip';
@@ -66,6 +67,7 @@ export function BookingPicker({ club, initialToday }: Props) {
       <ClubHero club={c} sportCode={sport ?? undefined} />
 
       <div className={cn('flex flex-col gap-3 px-5 pt-4', CLUB_COLUMN)}>
+        <NextBooking slug={slug} />
         <h2 className="sr-only">Elegí tu turno</h2>
         {c.sports.length > 1 && (
           <div role="group" aria-label="Deporte" className="-mx-5 flex gap-2 overflow-x-auto px-5">

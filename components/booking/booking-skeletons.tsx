@@ -50,18 +50,14 @@ export function ConfirmSkeleton() {
           <BackButton />
           <SkeletonLine className="h-[39px] w-52" />
         </header>
-        <Card className="border-slot-free-border bg-secondary px-4 py-1">
-          {[0, 1, 2].map((i) => (
+        <Card className="px-4 py-1">
+          {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
               className="flex justify-between gap-4 border-b border-dashed border-border py-2.5 last:border-0"
             >
               <SkeletonLine className="h-6 w-16" />
-              {/* "Cuándo" y "Dónde" ocupan dos renglones en 320 px; desde 375 entran en uno. */}
-              <div className="flex flex-col items-end">
-                <SkeletonLine className="h-6 w-40" />
-                {i < 2 && <SkeletonLine className="h-6 w-16 min-[375px]:hidden" />}
-              </div>
+              <SkeletonLine className="h-6 w-32" />
             </div>
           ))}
         </Card>

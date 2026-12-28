@@ -35,3 +35,14 @@ export function splitBookings<T extends Pick<PublicBooking, 'status' | 'startsAt
     past: bookings.filter((b) => !isUpcoming(b)).sort((a, b) => byStart(b, a)),
   };
 }
+
+/** El próximo turno que todavía no empezó. Con `slug`, solo entre los de ese club. */
+export function nextBooking<T extends Pick<PublicBooking, 'status' | 'startsAt' | 'endsAt' | 'club'>>(
+  bookings: T[],
+  slug?: string,
+  now = new Date(),
+): T | undefined {
+  return splitBookings(bookings, now).upcoming.find(
+    (b) => new Date(b.startsAt) > now && (!slug || b.club.slug === slug),
+  );
+}

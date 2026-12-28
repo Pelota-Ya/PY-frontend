@@ -9,6 +9,7 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   const email = `jugador-${Date.now()}@prueba.test`;
   const password = `clave-${Date.now()}`;
   const phone = newPhone();
+  const account = page.getByRole('button', { name: 'Menú de tu cuenta, Juana Prueba' });
   await page.goto(`/${club.slug}`);
   await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(3).click();
   await expect(page).toHaveURL(new RegExp(`fecha=(${clubDate(3)}|${clubDate(2)}|${clubDate(4)})`));
@@ -21,7 +22,8 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   await pick(11 + 4 * info.retry);
   const confirmUrl = page.url();
 
-  await page.getByRole('link', { name: 'Entrar o crearla' }).click();
+  await page.getByRole('button', { name: 'Entrar o crearla' }).click();
+  await page.getByRole('button', { name: '¿Primera vez? Creá tu cuenta' }).click();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByText('Ingresá tu nombre (al menos 2 letras).')).toBeVisible();
   await page.getByLabel('Nombre y apellido').fill('Juana Prueba');
@@ -30,7 +32,7 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
   await expect(page).toHaveURL(confirmUrl);
-  await expect(page.getByText('Entraste como Juana Prueba')).toBeVisible();
+  await expect(account).toBeVisible();
   await expect(page.getByLabel('Nombre y apellido')).toHaveValue('Juana Prueba');
   await page.getByLabel('Tu celular').fill(phone);
   const saved = page.waitForResponse((r) => r.url().endsWith('/api/player/me') && r.request().method() === 'PATCH');
@@ -48,7 +50,6 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   await page.evaluate(() => localStorage.clear());
   await page.goto('/mis-turnos');
   await page.getByRole('button', { name: 'Entrar o crear cuenta' }).click();
-  await page.getByRole('button', { name: '¿Ya tenés cuenta? Entrá' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Contraseña').fill('no-es-esta');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -64,6 +65,10 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   await expect(page.getByRole('status').filter({ hasText: 'Cancelaste el turno' })).toBeFocused();
   await expect(mine).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Anteriores' }).getByText('Lo cancelaste')).toBeVisible();
+  // Repetir: vuelve al club con el mismo deporte ya elegido.
+  await page.getByRole('link', { name: `Repetir el turno de Fútbol 5 en ${club.name}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/${club.slug}\\?deporte=futbol5`));
+  await expect(page.getByRole('button', { name: 'Fútbol 5', pressed: true })).toBeVisible();
 
   // Un celular viejo recordado en el navegador no le gana al de la cuenta.
   await page.evaluate(() => localStorage.setItem('cy:player', JSON.stringify({ name: 'Otra', phone: '2923400000' })));
@@ -73,7 +78,7 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   // Con la cuenta completa no hay campos: se reserva con sus datos.
   await expect(page.getByText(digits)).toBeVisible();
   await expect(page.getByLabel('Tu celular')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Cambiar mis datos' }).click();
+  await page.getByRole('button', { name: 'Cambiar' }).click();
   await expect(page.getByLabel('Nombre y apellido')).toBeFocused();
   await expect(page.getByLabel('Tu celular')).toHaveValue(digits);
   // Al recargar sigue adentro, y el turno queda a nombre de la cuenta.
@@ -94,7 +99,7 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   await page.route('**/api/player/me', (route) => (isSave(route.request()) ? route.abort() : route.continue()));
   await page.goto(gridUrl);
   await pick(13 + 4 * info.retry);
-  await page.getByRole('button', { name: 'Cambiar mis datos' }).click();
+  await page.getByRole('button', { name: 'Cambiar' }).click();
   await page.getByLabel('Tu celular').fill(other);
   const cut = page.waitForEvent('requestfailed', isSave);
   await page.getByRole('button', { name: 'Confirmar turno' }).click();
@@ -102,7 +107,7 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   await page.unroute('**/api/player/me');
   await page.goto(gridUrl);
   await pick(13 + 4 * info.retry);
-  await expect(page.getByText('Entraste como Juana Prueba')).toBeVisible();
+  await expect(account).toBeVisible();
   await expect(page.getByLabel('Tu celular')).toHaveValue(other);
   const retried = page.waitForResponse((r) => isSave(r.request()));
   await page.getByRole('button', { name: 'Confirmar turno' }).click();
@@ -111,7 +116,98 @@ test('crea una cuenta con email, vuelve al turno elegido, lo ve y lo cancela des
   await page.goto(gridUrl);
   await pick(13 + 4 * info.retry);
   await expect(page.getByText(other.replace(/\D/g, ''))).toBeVisible();
+
+  // Corrige el celular en Tu cuenta y la próxima reserva ya sale con el nuevo.
+  const corrected = newPhone();
+  await account.click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Tu cuenta' }).click();
+  await page.getByRole('button', { name: 'Cambiar nombre o celular' }).click();
+  await page.getByLabel('Celular').fill('123');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByLabel('Celular')).toBeFocused();
+  await page.getByLabel('Celular').fill(corrected);
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeVisible();
+  await expect(page.getByText(corrected.replace(/\D/g, ''))).toBeVisible();
+  await page.goto(gridUrl);
+  await pick(13 + 4 * info.retry);
+  await expect(page.getByText(corrected.replace(/\D/g, ''))).toBeVisible();
+  await account.click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByLabel('Tu celular')).toHaveValue('');
+  await expect(page.getByLabel('Nombre y apellido')).toBeFocused();
+});
+
+test('desde el club abre el menú de la cuenta, lo cierra con "atrás", va a Mis turnos y cierra sesión', async ({
+  page,
+}) => {
+  const { club } = seed();
+  await page.goto(`/${club.slug}`);
+  await page.getByRole('link', { name: 'Entrar' }).click();
+  await page.getByRole('button', { name: '¿Primera vez? Creá tu cuenta' }).click();
+  await page.getByLabel('Nombre y apellido').fill('Rosa Prueba');
+  await page.getByLabel('Email').fill(`menu-${Date.now()}@prueba.test`);
+  await page.getByLabel('Contraseña').fill(`clave-${Date.now()}`);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(new RegExp(`/${club.slug}$`));
+
+  const account = page.getByRole('button', { name: 'Menú de tu cuenta, Rosa Prueba' });
+  const menu = page.getByRole('dialog', { name: 'Tu cuenta' });
+  await account.click();
+  await expect(menu).toBeVisible();
+  await page.goBack();
+  await expect(menu).toHaveCount(0);
+  await expect(account).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`/${club.slug}$`));
+
+  // Recargar con el menú abierto deja su entrada en el historial: al reabrirlo igual cierra a la primera.
+  await account.click();
+  await expect(menu).toBeVisible();
+  await page.reload();
+  await account.click();
+  await menu.getByRole('button', { name: 'Cerrar el menú' }).click();
+  await expect(menu).toHaveCount(0);
+
+  // En la compu, el menú se abre arriba de "Tus datos": cerrarlo deja el formulario abierto.
+  const mobile = page.viewportSize()!;
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/cuenta');
+  await page.getByRole('button', { name: 'Cambiar nombre o celular' }).click();
+  await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeFocused();
+  await account.click();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByLabel('Nombre y apellido')).toBeVisible();
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeFocused();
+  await page.setViewportSize(mobile);
+  await page.goto(`/${club.slug}`);
+
+  // Desde el menú va a Mis turnos y "atrás" vuelve al club, sin el menú abierto.
+  await account.click();
+  await menu.getByRole('link', { name: 'Mis turnos' }).click();
+  await expect(page.getByRole('heading', { name: 'Mis turnos' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: club.name })).toBeVisible();
+  await expect(menu).toHaveCount(0);
+
+  // Si falla, avisa y la sesión sigue abierta.
+  await page.route('**/api/player/logout', (route) => route.abort());
+  await account.click();
+  await menu.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(menu.getByRole('alert')).toHaveText('No pudimos cerrar la sesión. Probá de nuevo.');
+  await page.unroute('**/api/player/logout');
+  await menu.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeFocused();
+  await expect(page.getByText('Cerraste sesión.')).toBeVisible();
+  await expect(account).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/${club.slug}$`));
+
+  // Sigue reservando sin cuenta, y sin los datos de quien salió.
+  await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(3).click();
+  await page.getByRole('button', { name: /^13:00, / }).click();
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  await expect(page.getByLabel('Nombre y apellido')).toHaveValue('');
   await expect(page.getByLabel('Tu celular')).toHaveValue('');
 });
 

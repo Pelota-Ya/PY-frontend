@@ -1,8 +1,9 @@
 import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { AccountNavLink } from '@/components/account/account-links';
+import { AccountMenu } from '@/components/account/account-menu';
 import { ClubFinder } from '@/components/landing/club-finder';
+import { HomeIntro } from '@/components/landing/home-intro';
 import { HowItWorks } from '@/components/landing/how-it-works';
 import { ClubFinderSkeleton } from '@/components/landing/landing-skeleton';
 import { Logo } from '@/components/landing/logo';
@@ -30,20 +31,21 @@ export default function Home() {
               >
                 Cómo funciona
               </a>
-              <AccountNavLink />
-              <a
-                href={join ?? '#como-funciona'}
-                {...(join ? { target: '_blank', rel: 'noreferrer' } : {})}
-                className="inline-flex h-11 items-center rounded-full bg-white/12 px-4 text-sm font-bold lg:bg-accent lg:text-accent-foreground"
-              >
-                Sumá tu club
-              </a>
+              <AccountMenu>
+                <a
+                  href={join ?? '#como-funciona'}
+                  {...(join ? { target: '_blank', rel: 'noreferrer' } : {})}
+                  className="inline-flex h-11 items-center rounded-full bg-white/12 px-3 text-sm font-bold whitespace-nowrap max-[359px]:hidden sm:px-4 lg:bg-accent lg:text-accent-foreground"
+                >
+                  Sumá tu club
+                </a>
+              </AccountMenu>
             </div>
           </nav>
           <h1 className="mt-6 max-w-[780px] font-[family-name:var(--font-display)] text-[44px] leading-[0.95] font-extrabold lg:mt-8 lg:text-[76px]">
             Encontrá tu club y <span className="text-accent">reservá</span>
           </h1>
-          <p className="mt-2 pb-5 text-white/80 lg:text-lg">Sin app. Con cuenta o sin cuenta.</p>
+          <HomeIntro />
         </div>
       </header>
 

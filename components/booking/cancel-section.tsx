@@ -7,11 +7,12 @@ import { ApiError } from '@/lib/api-client';
 import { canCancelOnline } from '@/lib/booking-status';
 import { formatDayShort, formatTime, localDate, courtLabel } from '@/lib/format';
 import type { PublicBooking } from '@/lib/types/public';
+import { cn } from '@/lib/utils';
 
 /** Link de teléfono del club: en el celular, un toque y llama. */
 export function ClubPhoneLink({ phone }: { phone: string }) {
   return (
-    <a href={`tel:${phone}`} className="font-bold underline">
+    <a href={`tel:${phone}`} className="-my-3.5 inline-block py-3.5 font-bold underline">
       {phone}
     </a>
   );
@@ -25,7 +26,8 @@ export function CancelSection({
 }: {
   b: PublicBooking;
   onCancel: () => Promise<void>;
-  tone?: 'onPrimary' | 'light';
+  /** row: al pie de una tarjeta (Mis turnos), en un renglón y sin tarjeta propia. */
+  tone?: 'onPrimary' | 'light' | 'row';
 }) {
   const titleId = useId();
   const [asking, setAsking] = useState(false);
@@ -34,11 +36,13 @@ export function CancelSection({
   const tz = b.club.timezone;
   const pending = b.status === 'pending_approval';
   const what = pending ? 'reserva' : 'turno';
-  const muted = tone === 'light' ? 'text-muted-foreground' : 'opacity-90';
+  const isRow = tone === 'row';
+  const until = `${formatDayShort(localDate(b.cancellableUntil, tz))} a las ${formatTime(b.cancellableUntil, tz)}`;
+  const muted = tone !== 'onPrimary' ? 'text-muted-foreground' : 'opacity-90';
 
   if (!canCancelOnline(b)) {
     return (
-      <p className={`px-1 text-center text-sm ${muted}`}>
+      <p className={cn('text-sm', muted, !isRow && 'px-1 text-center')}>
         Ya pasó el plazo para cancelar online. Si no podés ir, avisale al club
         {b.club.phone && (
           <>
@@ -53,28 +57,33 @@ export function CancelSection({
   return (
     <div>
       {!asking ? (
-        <div className={`flex flex-col items-center text-center text-sm ${muted}`}>
+        <div
+          className={cn('flex items-center text-sm', muted, isRow ? 'justify-between gap-3' : 'flex-col text-center')}
+        >
           <p>
-            ¿No podés ir? Cancelar es gratis
-            {pending ? (
-              '.'
-            ) : (
-              <>
-                {' '}
-                hasta el {formatDayShort(localDate(b.cancellableUntil, tz))} a las {formatTime(b.cancellableUntil, tz)}.
-              </>
-            )}
+            {isRow
+              ? pending
+                ? 'Todavía podés cancelarlo gratis'
+                : `Gratis hasta el ${until}`
+              : `¿No podés ir? Cancelar es gratis${pending ? '' : ` hasta el ${until}`}.`}
           </p>
           <button
             type="button"
-            className="inline-flex min-h-11 items-center px-3 font-bold underline"
+            className={cn(
+              'inline-flex min-h-11 items-center font-bold underline',
+              isRow ? 'pl-3 text-destructive' : 'px-3',
+            )}
             onClick={() => setAsking(true)}
           >
-            Cancelar {what}
+            Cancelar{isRow ? <span className="sr-only"> {what}</span> : ` ${what}`}
           </button>
         </div>
       ) : (
-        <Card className="p-4 text-foreground" role="alertdialog" aria-labelledby={titleId}>
+        <Card
+          className={cn('text-foreground', isRow ? 'border-0' : 'p-4')}
+          role="alertdialog"
+          aria-labelledby={titleId}
+        >
           <div className="flex items-start gap-3">
             <AlertTriangle className="size-6 shrink-0 text-destructive" aria-hidden />
             <div>

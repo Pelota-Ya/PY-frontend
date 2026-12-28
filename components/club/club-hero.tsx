@@ -3,7 +3,10 @@
 /* eslint-disable @next/next/no-img-element -- el banner y el logo del club ya vienen achicados en WebP desde su almacenamiento */
 import { MapPin } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useState } from 'react';
+import { AccountMenu } from '@/components/account/account-menu';
+import { Logo } from '@/components/landing/logo';
 import type { PublicClub } from '@/lib/types/public';
 import { cn } from '@/lib/utils';
 import { CLUB_COLUMN } from './club-column';
@@ -39,16 +42,17 @@ export function ClubHero({ club, sportCode }: { club: PublicClub; sportCode?: st
 
   if (!banner && !photo) {
     return (
-      <header className="relative overflow-hidden bg-primary px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-6 text-primary-foreground">
+      <header className="relative overflow-hidden bg-primary px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-6 text-primary-foreground">
         <span aria-hidden className="absolute -top-10 -right-16 size-64 rounded-full border-2 border-white/20" />
         <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25" />
         {gallery}
-        <div className="mt-8">{info}</div>
+        <TopBar />
+        <div className="mt-4">{info}</div>
       </header>
     );
   }
   return (
-    <header className="relative flex min-h-60 flex-col justify-end overflow-hidden bg-foreground px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-5 text-white lg:min-h-72">
+    <header className="relative flex min-h-60 flex-col justify-between gap-4 overflow-hidden bg-foreground px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-5 text-white lg:min-h-72">
       {banner ? (
         <img
           src={banner}
@@ -77,8 +81,29 @@ export function ClubHero({ club, sportCode }: { club: PublicClub; sportCode?: st
       )}
       <span aria-hidden className={SHADE} />
       {gallery}
+      <TopBar />
       {info}
     </header>
+  );
+}
+
+/** Encima del botón de la galería: solo el logo y los accesos toman los toques, el resto abre las fotos. */
+function TopBar() {
+  return (
+    <div
+      className={cn('pointer-events-none relative z-[3] flex items-center justify-end lg:justify-between', CLUB_COLUMN)}
+    >
+      <Link
+        href="/"
+        aria-label="Pelota Ya, ir al inicio"
+        className="pointer-events-auto hidden h-11 items-center rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-white/60 lg:flex"
+      >
+        <Logo />
+      </Link>
+      <div className="pointer-events-auto">
+        <AccountMenu />
+      </div>
+    </div>
   );
 }
 

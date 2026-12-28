@@ -8,7 +8,10 @@ export const clubsService = {
   /** Landing: viene en otro orden en cada pedido y con los horarios libres de ahora, así que nunca se cachea. */
   list: () => api<{ clubs: DirectoryClub[] }>('/public/clubs', { cache: 'no-store' }),
   /** Perfil del club: cambia poco, se cachea 60 s en el server. */
-  get: (slug: string) => api<PublicClub>(`/public/clubs/${enc(slug)}`, { next: { revalidate: 60 } }),
+  get: (slug: string) =>
+    api<PublicClub>(`/public/clubs/${enc(slug)}`, { next: { revalidate: 60 } })
+      // Next puede servir primero un perfil guardado antes de que la API mandara fotos: sin esto la página se rompe.
+      .then((c) => ({ ...c, photos: c.photos ?? [] })),
 };
 
 export const availabilityService = {

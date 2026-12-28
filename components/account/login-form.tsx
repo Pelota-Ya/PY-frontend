@@ -3,9 +3,10 @@
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Field } from '@/components/account/field';
 import { GOOGLE_CLIENT_ID, GoogleButton } from '@/components/account/google-button';
-import { Button, ButtonLink, Skeleton } from '@/components/ui-pasto';
+import { Button, Skeleton } from '@/components/ui-pasto';
 import { usePlayer } from '@/hooks/use-player';
 import { inputRule, PERSON_NAME, PERSON_NAME_MESSAGE } from '@/lib/input-rules';
 import { loadPlayer } from '@/lib/remember-player';
@@ -21,8 +22,13 @@ export function LoginForm() {
   // Viene de reservar: lo recordado en este navegador es de la persona que está creando la cuenta.
   const isFromBooking = !!back && /^\/[^/]+\/reserva\//.test(back);
   const booked = isFromBooking ? loadPlayer() : null;
-  const { player, isLoading, setSession, logout } = usePlayer();
-  const [isNew, setIsNew] = useState(true);
+  const { player, isLoading, setSession } = usePlayer();
+  // Quien toca "Entrar" ya tiene cuenta; quien viene de reservar la está creando.
+  const [isNew, setIsNew] = useState(isFromBooking);
+  // Con la sesión abierta no hay nada que hacer acá, recién entró o ya venía así.
+  useEffect(() => {
+    if (player) router.replace(back ?? '/mis-turnos');
+  }, [player, back, router]);
   const [values, setValues] = useState(() => ({
     name: booked?.name ?? '',
     email: '',
@@ -32,21 +38,18 @@ export function LoginForm() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(call: () => Promise<PlayerSession | void>, knownPhone?: string) {
+  async function run(call: () => Promise<PlayerSession>, knownPhone?: string) {
     if (sending) return;
     setSending(true);
     setError(null);
     try {
       let session = await call();
-      if (session) {
-        if (booked && session.player && !session.player.phone) {
-          // Si falla, la cuenta ya está: el celular queda recordado acá y se guarda con la próxima reserva.
-          const body = { name: session.player.name || booked.name, phone: booked.phone };
-          session = await playerService.update(body).catch(() => session as PlayerSession);
-        }
-        await setSession(session, knownPhone ?? booked?.phone);
-        if (back) router.replace(back);
+      if (booked && session.player && !session.player.phone) {
+        // Si falla, la cuenta ya está: el celular queda recordado acá y se guarda con la próxima reserva.
+        const body = { name: session.player.name || booked.name, phone: booked.phone };
+        session = await playerService.update(body).catch(() => session);
       }
+      await setSession(session, knownPhone ?? booked?.phone);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Algo salió mal. Probá de nuevo.');
     }
@@ -85,12 +88,6 @@ export function LoginForm() {
     },
   });
 
-  const alert = error && (
-    <p role="alert" className="text-sm font-semibold text-destructive">
-      {error}
-    </p>
-  );
-
   return (
     <main className="mx-auto min-h-dvh max-w-[440px] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-10">
       <header className="flex items-center gap-3 pb-4">
@@ -102,51 +99,27 @@ export function LoginForm() {
         >
           <ArrowLeft className="size-5" />
         </Link>
-        <h1 className="text-[26px] font-bold">
-          {player || isLoading ? 'Tu cuenta' : isNew ? 'Creá tu cuenta' : 'Entrá a tu cuenta'}
-        </h1>
+        <h1 className="text-[26px] font-bold">{isNew ? 'Creá tu cuenta' : 'Entrá a tu cuenta'}</h1>
       </header>
 
-      {isLoading ? (
+      {isLoading || player ? (
         <div role="status" aria-label="Cargando tu cuenta" className="flex flex-col gap-4">
           <Skeleton className="h-12" />
           <Skeleton className="h-[52px]" />
         </div>
-      ) : player ? (
-        <div className="flex flex-col gap-4">
-          <p className="break-words">
-            Entraste como <b>{player.name || player.email}</b>. Tus datos se completan solos al reservar.
-          </p>
-          <ButtonLink href={back ?? '/'} replace={!!back}>
-            {isFromBooking
-              ? 'Ver mi turno'
-              : back === '/mis-turnos'
-                ? 'Ver mis turnos'
-                : back
-                  ? 'Seguir con el turno'
-                  : 'Buscar un club'}
-          </ButtonLink>
-          {!back && (
-            <ButtonLink variant="ghost" href="/mis-turnos">
-              Mis turnos
-            </ButtonLink>
-          )}
-          <Button variant="ghost" disabled={sending} onClick={() => run(logout)}>
-            Cerrar sesión
-          </Button>
-          {alert}
-        </div>
       ) : (
         <div className="flex flex-col gap-5">
-          <p className="text-muted-foreground">
-            {booked ? (
-              <>
-                Si la cuenta no tiene celular, le guardamos el de este turno: <b>{booked.phone}</b>.
-              </>
-            ) : (
-              'Guardamos tu nombre y tu celular para que reserves más rápido.'
-            )}
-          </p>
+          {(booked || isNew) && (
+            <p className="text-muted-foreground">
+              {booked ? (
+                <>
+                  Si la cuenta no tiene celular, le guardamos el de este turno: <b>{booked.phone}</b>.
+                </>
+              ) : (
+                'Guardamos tu nombre y tu celular para que reserves más rápido.'
+              )}
+            </p>
+          )}
           {GOOGLE_CLIENT_ID && (
             <>
               <GoogleButton onCredential={(credential) => run(() => playerService.google(credential))} />
@@ -176,7 +149,11 @@ export function LoginForm() {
               help={isNew ? 'Al menos 8 caracteres.' : undefined}
               {...field('password')}
             />
-            {alert}
+            {error && (
+              <p role="alert" className="text-sm font-semibold text-destructive">
+                {error}
+              </p>
+            )}
             <Button type="submit" disabled={sending}>
               {sending ? 'Un segundo…' : isNew ? 'Crear cuenta' : 'Entrar'}
             </Button>
@@ -195,39 +172,15 @@ export function LoginForm() {
               setError(null);
             }}
           >
-            {isNew ? '¿Ya tenés cuenta? Entrá' : '¿No tenés cuenta? Creala'}
+            {isNew ? '¿Ya tenés cuenta? Entrá' : '¿Primera vez? Creá tu cuenta'}
           </button>
+          {!isFromBooking && (
+            <p className="rounded-xl bg-secondary p-3.5 text-sm text-secondary-foreground">
+              La cuenta es opcional. También podés reservar solo con tu nombre y tu celular.
+            </p>
+          )}
         </div>
       )}
     </main>
-  );
-}
-
-type FieldProps = React.ComponentProps<'input'> & { name: string; label: string; error?: string; help?: string };
-
-function Field({ label, error, help, name, ...input }: FieldProps) {
-  const describedBy = [error && `${name}-error`, help && `${name}-help`].filter(Boolean).join(' ');
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
-      <input
-        {...input}
-        name={name}
-        required
-        aria-invalid={!!error}
-        aria-describedby={describedBy || undefined}
-        className="h-[52px] rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive"
-      />
-      {error && (
-        <span id={`${name}-error`} className="text-[13px] font-semibold text-destructive">
-          {error}
-        </span>
-      )}
-      {help && (
-        <span id={`${name}-help`} className="text-[13px] text-muted-foreground">
-          {help}
-        </span>
-      )}
-    </label>
   );
 }

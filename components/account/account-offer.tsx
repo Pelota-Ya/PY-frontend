@@ -1,11 +1,10 @@
 'use client';
 
-import { Check } from 'lucide-react';
-import Link from 'next/link';
+import { Check, Ticket } from 'lucide-react';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
 import { GOOGLE_CLIENT_ID } from '@/components/account/google-button';
 import { TrackView } from '@/components/track-view';
-import { Button, Card } from '@/components/ui-pasto';
+import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { usePlayer } from '@/hooks/use-player';
 import { loadPlayer } from '@/lib/remember-player';
 import { loginHref } from '@/lib/return-path';
@@ -24,15 +23,22 @@ export function AccountOffer() {
   if (isLoading || params.get('nueva') !== '1') return null;
 
   if (player) {
-    const link = (
-      <Link href="/mis-turnos" className="inline-flex min-h-11 items-center self-center font-bold underline">
-        Ver mis turnos
-      </Link>
-    );
     // `cuenta=1`: vuelve de entrar desde acá. A quien ya tenía la sesión abierta no hace falta avisarle.
-    if (params.get('cuenta') !== '1') return link;
+    const justJoined = params.get('cuenta') === '1';
+    const link = (
+      <ButtonLink href="/mis-turnos" variant={justJoined ? 'ghost' : 'ghostOnPrimary'}>
+        <Ticket className="size-5" aria-hidden /> Ver mis turnos
+      </ButtonLink>
+    );
+    if (!justJoined)
+      return (
+        <div className="flex flex-col gap-1.5">
+          {link}
+          <p className="text-center text-sm">Quedó guardado en tu cuenta.</p>
+        </div>
+      );
     return (
-      <Card className="flex flex-col p-4 pb-1 text-sm text-foreground">
+      <Card className="flex flex-col gap-3 p-4 text-sm text-foreground">
         <TrackView slug={slug} name="account_ready" />
         <div role="status" className="flex items-center gap-3">
           <Check className="size-5 shrink-0 text-primary" aria-hidden />

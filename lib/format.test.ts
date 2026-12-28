@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { courtLabel, formatDayShort, formatPrice, formatTime, groupByTime, localDate, periodOf } from './format';
+import {
+  courtLabel,
+  formatDayShort,
+  formatPrice,
+  formatTime,
+  groupByTime,
+  localDate,
+  periodOf,
+  relativeDay,
+} from './format';
 import type { DayAvailability, PublicBooking } from './types/public';
 
 const TZ = 'America/Argentina/Buenos_Aires';
 
 describe('formatos', () => {
   it('precio sin centavos y con punto de miles', () => expect(formatPrice(38000)).toBe('$38.000'));
+  it('día relativo, con el "hoy" del club y no el UTC', () => {
+    const now = new Date('2026-12-01T01:00:00.000Z'); // Lunes 30/11, 22:00 en el club.
+    expect(relativeDay('2026-12-01T02:00:00.000Z', TZ, now)).toBe('Hoy');
+    expect(relativeDay('2026-12-02T00:00:00.000Z', TZ, now)).toBe('Mañana');
+    expect(relativeDay('2026-12-06T00:00:00.000Z', TZ, now)).toBe('Sáb 5/12');
+  });
   it('21:00 de Argentina es 00:00 UTC del día siguiente', () => {
     expect(formatTime('2026-12-02T00:00:00.000Z', TZ)).toBe('21:00');
     expect(localDate('2026-12-02T00:00:00.000Z', TZ)).toBe('2026-12-01');

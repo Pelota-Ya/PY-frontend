@@ -15,8 +15,8 @@ import { Button, ButtonLink, Card } from '@/components/ui-pasto';
 import { JUST_BOOKED_KEY, PLAYER_BOOKINGS_KEY, usePlayer } from '@/hooks/use-player';
 import { useBooking } from '@/hooks/use-public-data';
 import { bookingScreen } from '@/lib/booking-status';
-import { bookingIcs } from '@/lib/calendar';
-import { formatDayLong, formatDayShort, formatPrice, formatTime, localDate, courtLabel } from '@/lib/format';
+import { downloadIcs, mapsHref, shareHref } from '@/lib/booking-links';
+import { formatDayLong, formatPrice, formatTime, localDate, courtLabel } from '@/lib/format';
 import { playerService } from '@/lib/services/player.service';
 import { bookingsService } from '@/lib/services/public.service';
 import type { PublicBooking } from '@/lib/types/public';
@@ -56,8 +56,6 @@ export function BookingDone({ token }: { token: string }) {
 function Confirmed({ b, onCancel, isNew }: { b: PublicBooking; onCancel: () => Promise<void>; isNew: boolean }) {
   const tz = b.club.timezone;
   const date = localDate(b.startsAt, tz);
-  const shareText = `Reservé ${courtLabel(b)} en ${b.club.name} · ${formatDayShort(date)} ${formatTime(b.startsAt, tz)}. ¡Nos vemos!`;
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.club.address)}`;
 
   return (
     <main className="min-h-dvh bg-primary pb-10 text-primary-foreground">
@@ -98,33 +96,17 @@ function Confirmed({ b, onCancel, isNew }: { b: PublicBooking; onCancel: () => P
         </div>
 
         <div className="mt-4 flex flex-col gap-2.5 px-5">
-          <ButtonLink
-            variant="accent"
-            href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <ButtonLink variant="accent" href={shareHref(b)} target="_blank" rel="noreferrer">
             <MessageCircle aria-hidden /> Avisarle al equipo
           </ButtonLink>
           <div className="grid grid-cols-2 gap-2.5">
-            <Button
-              variant="ghostOnPrimary"
-              onClick={() => {
-                const url = URL.createObjectURL(new Blob([bookingIcs(b)], { type: 'text/calendar' }));
-                const a = Object.assign(document.createElement('a'), {
-                  href: url,
-                  download: `turno-${b.code ?? 'cancha'}.ics`,
-                });
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-            >
+            <Button variant="ghostOnPrimary" onClick={() => downloadIcs(b)}>
               <CalendarPlus aria-hidden /> Agendar
             </Button>
             <ButtonLink
               variant="ghostOnPrimary"
               className="whitespace-nowrap"
-              href={mapsHref}
+              href={mapsHref(b)}
               target="_blank"
               rel="noreferrer"
             >

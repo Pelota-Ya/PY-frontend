@@ -1,16 +1,19 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
+import { Ticket } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { CancelSection } from '@/components/booking/cancel-section';
-import { Button, ButtonLink, Card, SectionLabel, Skeleton } from '@/components/ui-pasto';
-import { PLAYER_BOOKINGS_KEY } from '@/hooks/use-player';
+import { AccountMenu } from '@/components/account/account-menu';
+import { AccountScreen } from '@/components/account/account-screen';
+import { BookingRow, FeaturedBooking, PastBooking } from '@/components/account/booking-cards';
+import { LoadError } from '@/components/account/load-error';
+import { SignedOut } from '@/components/account/signed-out';
+import { ButtonLink, Card, SectionLabel, Skeleton } from '@/components/ui-pasto';
+import { PLAYER_BOOKINGS_KEY, playerBookingsQuery } from '@/hooks/use-player';
 import { ApiError } from '@/lib/api-client';
-import { bookingScreen, splitBookings } from '@/lib/booking-status';
-import { courtLabel, formatDayLong, formatPrice, formatTime, localDate } from '@/lib/format';
-import { loginHref } from '@/lib/return-path';
+import { saveBookingHint } from '@/lib/booking-hint';
+import { splitBookings } from '@/lib/booking-status';
+import { formatDayLong, localDate } from '@/lib/format';
 import { playerService } from '@/lib/services/player.service';
 import type { PlayerBooking } from '@/lib/types/player';
 
@@ -18,63 +21,32 @@ const dayOf = (b: PlayerBooking) => formatDayLong(localDate(b.startsAt, b.club.t
 
 /** Los turnos de la cuenta, de todos los clubes. La API solo devuelve los de quien tiene la sesión abierta. */
 export function MyBookings() {
-  const { data, error, isFetching, refetch } = useQuery({
-    queryKey: PLAYER_BOOKINGS_KEY,
-    queryFn: playerService.bookings,
-  });
+  const { data, error, refetch } = useQuery(playerBookingsQuery);
   const signedOut = error instanceof ApiError && error.status === 401;
 
   return (
-    <main className="mx-auto min-h-dvh max-w-[440px] px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-10">
-      <header className="flex items-center gap-3 pb-2">
-        <Link
-          href="/"
-          aria-label="Volver al inicio"
-          className="grid size-11 place-items-center rounded-xl border bg-card"
-        >
-          <ArrowLeft className="size-5" aria-hidden />
-        </Link>
-        <h1 className="flex-1 text-[26px] font-bold">Mis turnos</h1>
-        {data && !signedOut && (
-          <Link
-            href={loginHref('/mis-turnos')}
-            className="inline-flex h-11 items-center px-1 font-semibold text-primary underline underline-offset-2"
-          >
-            Tu cuenta
-          </Link>
-        )}
-      </header>
+    <AccountScreen title="Mis turnos" aside={<AccountMenu onLight />} className="lg:max-w-[920px]">
       {signedOut ? (
-        <SignedOut />
+        <SignedOut back="/mis-turnos">
+          Entrá a tu cuenta para ver tus turnos. Si reservaste sin cuenta, tu turno está en el link que te quedó al
+          reservar.
+        </SignedOut>
       ) : data ? (
         <BookingList bookings={data.bookings} />
       ) : error ? (
-        <div className="mt-4 flex flex-col gap-4">
-          <p role="alert">{error.message}</p>
-          <Button disabled={isFetching} onClick={() => refetch()}>
-            {isFetching ? 'Probando…' : 'Reintentar'}
-          </Button>
-        </div>
+        <LoadError onRetry={() => refetch()}>
+          No pudimos cargar tus turnos. Revisá tu conexión y probá de nuevo.
+        </LoadError>
       ) : (
-        <div role="status" aria-label="Cargando tus turnos" className="mt-4 flex flex-col gap-3">
-          <Skeleton className="h-44" />
-          <Skeleton className="h-44" />
+        <div role="status" aria-label="Cargando tus turnos" className="mt-3 flex max-w-[480px] flex-col gap-3">
+          <Skeleton className="h-[268px]" />
+          <Skeleton className="h-[66px]" />
+          <Skeleton className="mt-3 h-[18px] w-[110px]" />
+          <Skeleton className="h-[66px]" />
+          <Skeleton className="h-[66px]" />
         </div>
       )}
-    </main>
-  );
-}
-
-function SignedOut() {
-  return (
-    <div className="mt-4 flex flex-col gap-4">
-      <p className="text-muted-foreground">
-        Entrá a tu cuenta para ver tus turnos. Si reservaste sin cuenta, tu turno está en el link que te quedó al
-        reservar.
-      </p>
-      {/* Carga completa, no <Link>: ver AccountOffer (el botón de Google y la Referrer-Policy del turno). */}
-      <Button onClick={() => window.location.assign(loginHref('/mis-turnos'))}>Entrar o crear cuenta</Button>
-    </div>
+    </AccountScreen>
   );
 }
 
@@ -89,10 +61,11 @@ function BookingList({ bookings }: { bookings: PlayerBooking[] }) {
 
   async function cancel(b: PlayerBooking) {
     const { booking } = await playerService.cancelBooking(b.id);
-    qc.setQueryData<{ bookings: PlayerBooking[] }>(
+    const list = qc.setQueryData<{ bookings: PlayerBooking[] }>(
       PLAYER_BOOKINGS_KEY,
       (old) => old && { bookings: old.bookings.map((x) => (x.id === b.id ? { ...x, ...booking } : x)) },
     );
+    if (list) saveBookingHint(list.bookings);
     setCancelled(b);
   }
 
@@ -108,76 +81,68 @@ function BookingList({ bookings }: { bookings: PlayerBooking[] }) {
           Cancelaste el turno del {dayOf(cancelled)} en {cancelled.club.name}.
         </p>
       )}
-      <section aria-labelledby="por-jugar">
-        <SectionLabel id="por-jugar" role="heading" aria-level={2}>
-          Por jugar
-        </SectionLabel>
-        {upcoming.length ? (
-          <ul className="flex flex-col gap-3">
-            {upcoming.map((b) => (
-              <li key={b.id}>
-                <BookingCard b={b}>
-                  <div className="mt-3 border-t border-dashed pt-3">
-                    <CancelSection b={b} tone="light" onCancel={() => cancel(b)} />
-                  </div>
-                </BookingCard>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <p className="text-muted-foreground">No tenés turnos por jugar.</p>
-            <ButtonLink href="/">Buscar un club</ButtonLink>
-          </div>
-        )}
-      </section>
-      {past.length > 0 && (
-        <section aria-labelledby="anteriores">
-          <SectionLabel id="anteriores" role="heading" aria-level={2}>
-            Anteriores
+      <div className="lg:grid lg:grid-cols-[1.25fr_1fr] lg:gap-10">
+        <section aria-labelledby="por-jugar" className="mt-3 lg:mt-0">
+          {/* En el celular se entiende solo: es lo primero de la pantalla. */}
+          <SectionLabel id="por-jugar" role="heading" aria-level={2} className="sr-only lg:not-sr-only lg:mt-5 lg:mb-2">
+            Por jugar
           </SectionLabel>
-          <ul className="flex flex-col gap-3">
-            {past.map((b) => (
-              <li key={b.id}>
-                <BookingCard b={b} />
-              </li>
-            ))}
-          </ul>
+          {upcoming.length ? (
+            <ul className="flex flex-col gap-3">
+              {upcoming.map((b, i) => (
+                <li key={b.id}>
+                  {i === 0 ? (
+                    <FeaturedBooking b={b} onCancel={() => cancel(b)} />
+                  ) : (
+                    <BookingRow b={b} onCancel={() => cancel(b)} />
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <NoUpcoming lastClub={past[0]?.club} />
+          )}
         </section>
-      )}
-      <p className="mt-6 text-sm text-muted-foreground">
-        Acá ves los turnos que reservaste con tu cuenta. Los que te anotó el club y los turnos fijos no aparecen.
-      </p>
+        <div>
+          {past.length > 0 && (
+            <section aria-labelledby="anteriores">
+              <SectionLabel id="anteriores" role="heading" aria-level={2}>
+                Anteriores
+              </SectionLabel>
+              <ul className="flex flex-col gap-2.5">
+                {past.map((b) => (
+                  <li key={b.id}>
+                    <PastBooking b={b} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <p className="mt-6 text-sm text-muted-foreground">
+            Los turnos que te anotó el club y los turnos fijos no aparecen acá.
+          </p>
+        </div>
+      </div>
     </>
   );
 }
 
-const STATUS = {
-  confirmed: null,
-  pending: 'Esperando confirmación del club',
-  cancelled: 'Lo cancelaste',
-  'club-cancelled': 'Lo canceló el club',
-  expired: 'El club no llegó a confirmarlo',
-} as const;
-
-function BookingCard({ b, children }: { b: PlayerBooking; children?: React.ReactNode }) {
-  const tz = b.club.timezone;
-  const status = b.status === 'no_show' ? 'El club marcó que no fuiste' : STATUS[bookingScreen(b)];
+function NoUpcoming({ lastClub }: { lastClub?: PlayerBooking['club'] }) {
   return (
-    <Card className="p-4">
-      <h3 className="text-lg leading-tight font-bold first-letter:uppercase">
-        {dayOf(b)}, {formatTime(b.startsAt, tz)} a {formatTime(b.endsAt, tz)}
-      </h3>
-      {status && <p className="mt-1 text-sm font-bold">{status}</p>}
-      <Link href={`/${b.club.slug}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline">
-        {b.club.name}
-      </Link>
-      <p className="text-sm text-muted-foreground">
-        {[courtLabel(b), b.price !== null && formatPrice(b.price), b.code && `Código ${b.code}`]
-          .filter(Boolean)
-          .join(' · ')}
-      </p>
-      {children}
+    <Card className="flex flex-col items-center gap-3 p-5 text-center">
+      <span className="grid size-14 place-items-center rounded-full bg-secondary text-secondary-foreground">
+        <Ticket className="size-7" aria-hidden />
+      </span>
+      <h3 className="text-xl font-bold">No tenés turnos por jugar</h3>
+      <p className="text-muted-foreground">Cuando reserves con tu cuenta, el turno aparece acá.</p>
+      {lastClub && (
+        <ButtonLink href={`/${lastClub.slug}`} className="h-auto min-h-[54px] py-2 text-center">
+          Reservar en {lastClub.name}
+        </ButtonLink>
+      )}
+      <ButtonLink href="/" variant={lastClub ? 'ghost' : 'primary'}>
+        {lastClub ? 'Buscar otro club' : 'Buscar un club'}
+      </ButtonLink>
     </Card>
   );
 }

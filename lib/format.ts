@@ -83,6 +83,17 @@ export function addDays(date: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
+/** "Hoy", "Mañana" o "Mar 1/12", según qué día es ahora en el club. */
+export function relativeDay(iso: string, tz: string, now = new Date()): string {
+  const date = localDate(iso, tz);
+  const today = localDate(now.toISOString(), tz);
+  if (date === today) return 'Hoy';
+  if (date === addDays(today, 1)) return 'Mañana';
+  return capitalize(formatDayShort(date));
+}
+
+export const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export type Period = 'Madrugada' | 'Mañana' | 'Tarde' | 'Noche';
 export function periodOf(iso: string, tz: string): Period {
   const h = localHour(iso, tz);

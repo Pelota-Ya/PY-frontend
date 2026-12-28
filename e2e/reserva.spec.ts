@@ -32,6 +32,26 @@ async function fillPlayer(page: Page, name: string) {
 }
 
 test.describe('reserva del jugador', () => {
+  test('el día que el club no abre dice que está cerrado y ofrece el siguiente', async ({ page }) => {
+    // El club de prueba abre todos los días: se simula hoy sin ningún horario. En pádel, porque los de hoy del primer
+    // deporte los trae el server y no pasan por el navegador.
+    await page.route(new RegExp(`/availability\\?.*date=${clubDate(0)}`), async (route) => {
+      const response = await route.fetch();
+      const day = await response.json();
+      for (const court of day.courts) court.slots = [];
+      await route.fulfill({ response, json: day });
+    });
+    await page.goto(`/${seed().club.slug}`);
+    await page.getByRole('button', { name: 'Pádel' }).click();
+    await expect(page.getByText(/^Hoy estamos cerrados para pádel\./)).toHaveCount(1);
+
+    await page.getByRole('button', { name: /^Ver el / }).click();
+    await expect(page).toHaveURL(new RegExp(`fecha=${clubDate(1)}`));
+    await expect(page.getByRole('button', { name: /^\d{2}:\d{2}, / }).first()).toBeVisible();
+    // Con otro día elegido no queda ningún aviso de hoy ni de cerrado.
+    await expect(page.getByText(/^Hoy (estamos|no quedan|quedan?) |estamos cerrados/)).toHaveCount(0);
+  });
+
   test('muestra las canchas solo si el club deja elegirlas', async ({ page }) => {
     const { courts } = seed();
     const courtName = page.getByText(courts[0].name, { exact: true });

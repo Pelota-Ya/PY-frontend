@@ -17,7 +17,7 @@ Next.js 15.5 (App Router, webpack: Turbopack rompe con Tailwind 4.3) + React 19 
 ## Rutas (MVP)
 
 ```
-/[slug]                          El link del club: banner, "hoy quedan N libres" y, en la misma pantalla, deporte → día → horario → (cancha)
+/[slug]                          El link del club: banner y, en la misma pantalla, deporte → día → aviso del día ("hoy quedan N libres", "hoy estamos cerrados") → horario → (cancha)
 /[slug]/reservar                 Solo redirige a /[slug] con la misma selección (links viejos)
 /[slug]/reservar/confirmar       Nombre + teléfono + resumen + política de cancelación
 /[slug]/reserva/[token]          Confirmación / gestión: ver, agendar, compartir, cancelar

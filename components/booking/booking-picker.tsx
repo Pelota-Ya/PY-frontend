@@ -8,7 +8,7 @@ import { DayStrip } from '@/components/booking/day-strip';
 import { SlotGrid } from '@/components/booking/slot-grid';
 import { CLUB_COLUMN } from '@/components/club/club-column';
 import { ClubHero } from '@/components/club/club-hero';
-import { TodayFree } from '@/components/club/today-free';
+import { TodayFree, TodayFreeSkeleton } from '@/components/club/today-free';
 import { TrackView } from '@/components/track-view';
 import { Card, Chip } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
@@ -43,7 +43,6 @@ export function BookingPicker({ club, initialToday }: Props) {
     p.date && /^\d{4}-\d{2}-\d{2}$/.test(p.date) && p.date >= c.today && p.date <= lastDay ? p.date : c.today;
   const initial = initialToday ? { date: c.today, ...initialToday } : undefined;
   const day = useAvailability(slug, date, sport, initial);
-  const today = useAvailability(slug, c.today, sport, initial);
   const sportName = c.sports.find((s) => s.code === sport)?.name ?? '';
   const hasCourts = c.courts.some((x) => x.sportCode === sport);
 
@@ -54,16 +53,30 @@ export function BookingPicker({ club, initialToday }: Props) {
   const selected = options.find((o) => o.startsAt === p.time) ?? null;
   const court = selected?.free.find((f) => f.courtId === p.court) ?? selected?.free[0] ?? null;
   const slotMinutes = day.data?.courts.find((x) => x.id === court?.courtId)?.slotMinutes;
-  const nextDayWithSpace = !day.isFetching && day.data && options.every((o) => o.free.length === 0);
-  const canGoNext = addDays(date, 1) <= lastDay;
+  const isToday = date === c.today;
+  const noneFree = day.data && options.every((o) => o.free.length === 0);
+  const nextDay = addDays(date, 1);
+  // Sin ningún horario (ni ocupado ni pasado) es que no abre. Los horarios son del deporte elegido: si el club tiene
+  // otros, se aclara cuál está cerrado.
+  const closed = day.data && allOptions.length === 0;
+  const closedText = `estamos cerrados${c.sports.length > 1 ? ` para ${sportName.toLowerCase()}` : ''}`;
   const selectDay = (d: string) => {
     track(slug, 'day_changed');
     p.set({ fecha: d, hora: null, cancha: null });
   };
+  const nextDayButton = nextDay <= lastDay && (
+    <button
+      type="button"
+      className="-my-3 inline-block py-3 font-bold text-primary underline"
+      onClick={() => selectDay(nextDay)}
+    >
+      Ver el {formatDayShort(nextDay)}
+    </button>
+  );
 
   return (
     <main className="min-h-dvh pb-44">
-      {hasCourts && nextDayWithSpace && <TrackView slug={slug} name="no_slots" wanted={wantedDay(date)} />}
+      {hasCourts && !day.isFetching && noneFree && <TrackView slug={slug} name="no_slots" wanted={wantedDay(date)} />}
       <ClubHero club={c} sportCode={sport ?? undefined} />
 
       <div className={cn('flex flex-col gap-3 px-5 pt-4', CLUB_COLUMN)}>
@@ -85,7 +98,6 @@ export function BookingPicker({ club, initialToday }: Props) {
             ))}
           </div>
         )}
-        {hasCourts && <TodayFree today={today.data} loading={today.isLoading} timezone={c.timezone} />}
       </div>
 
       {!hasCourts ? (
@@ -110,24 +122,13 @@ export function BookingPicker({ club, initialToday }: Props) {
                 </button>
               </p>
             )}
+            {day.isLoading && isToday && <TodayFreeSkeleton />}
             {day.isLoading && <SlotGridSkeleton />}
-            {day.data && options.length === 0 && (
-              <p className="mt-6 text-muted-foreground">
-                {allOptions.length === 0
-                  ? 'El club está cerrado este día. Probá con otro.'
-                  : 'Ya no quedan turnos por delante este día. Probá con otro.'}
-              </p>
-            )}
-            {nextDayWithSpace && options.length > 0 && canGoNext && (
+            {isToday && <TodayFree options={options} timezone={c.timezone} />}
+            {noneFree && (
               <p className="mt-5 rounded-[var(--radius)] bg-card p-3.5 text-sm">
-                No quedan turnos el {formatDayShort(date)}.{' '}
-                <button
-                  type="button"
-                  className="font-bold text-primary underline"
-                  onClick={() => selectDay(addDays(date, 1))}
-                >
-                  Ver el {formatDayShort(addDays(date, 1))}
-                </button>
+                {isToday ? 'Hoy' : `El ${formatDayShort(date)}`} {closed ? closedText : 'no quedan turnos'}.{' '}
+                {nextDayButton || 'Probá con otro día.'}
               </p>
             )}
             {day.data && (

@@ -5,8 +5,8 @@ import { CLUB_COLUMN } from './club-column';
 import { TodayFreeSkeleton } from './today-free';
 
 /**
- * El link del club mientras carga: las mismas medidas que la página real (header con foto, deportes, aviso de hoy,
- * días, horarios y la barra de abajo), así nada salta cuando llegan los datos. Es lo primero que ve quien abre el link.
+ * El link del club mientras carga: las mismas medidas que la página real (header con foto, deportes, días,
+ * aviso de hoy, horarios y la barra de abajo), así nada salta cuando llegan los datos. Es lo primero que ve quien abre el link.
  */
 export function ClubPageSkeleton() {
   return (
@@ -30,7 +30,6 @@ export function ClubPageSkeleton() {
           <Skeleton className="h-11 w-24 shrink-0 rounded-full" />
           <Skeleton className="h-11 w-20 shrink-0 rounded-full" />
         </div>
-        <TodayFreeSkeleton />
       </div>
 
       <div className={cn('flex gap-2 overflow-hidden px-5 pt-4 pb-1', CLUB_COLUMN)}>
@@ -40,6 +39,7 @@ export function ClubPageSkeleton() {
         ))}
       </div>
       <div className={cn('px-5', CLUB_COLUMN)}>
+        <TodayFreeSkeleton />
         <SlotGridSkeleton />
         <SkeletonLine className="mt-4 w-56" />
       </div>

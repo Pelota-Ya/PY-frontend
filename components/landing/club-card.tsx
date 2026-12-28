@@ -72,12 +72,11 @@ export function ClubCard({ club, query, sport }: { club: DirectoryClub; query: s
       {slots.length > 0 ? (
         <div>
           <p className="text-xs font-bold tracking-[0.06em] text-muted-foreground uppercase">
-            {tomorrow ? 'Hoy está completo' : 'Libres hoy'}
+            {tomorrow ? `Hoy está completo · Libres el ${dayParts(club.slotsDate).weekdayLong}` : 'Libres hoy'}
           </p>
           <ul className="mt-1.5 flex flex-wrap gap-1.5">
             {slots.map((s) => {
               const time = formatTime(s.startsAt, club.timezone);
-              const when = tomorrow ? `${dayParts(club.slotsDate).weekday} ${time}` : time;
               return (
                 <li key={s.startsAt}>
                   <Link
@@ -85,7 +84,7 @@ export function ClubCard({ club, query, sport }: { club: DirectoryClub; query: s
                     aria-label={`Reservar ${sportName(s.sportCode)} ${tomorrow ? 'mañana' : 'hoy'} a las ${time} en ${club.name}`}
                     className={SLOT}
                   >
-                    {when}
+                    {time}
                   </Link>
                 </li>
               );

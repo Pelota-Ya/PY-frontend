@@ -22,7 +22,7 @@ export function DayStrip({
   const pages = dayPages(today, days);
   const [page, setPage] = useState(() => pageOf(pages, selected));
   const current = pages[Math.min(page, pages.length - 1)];
-  // Si la fecha elegida cambia desde afuera (ej. "Ver el mié 24/12") y no está a la vista, la tira salta a su semana.
+  // Si la fecha elegida cambia desde afuera (ej. "Ver el miércoles 24/12") y no está a la vista, la tira salta a su semana.
   const [shownFor, setShownFor] = useState(selected);
   if (shownFor !== selected) {
     setShownFor(selected);
@@ -54,7 +54,7 @@ export function DayStrip({
       )}
       <div role="radiogroup" aria-label="Día" className="grid grid-cols-7 gap-1.5 sm:gap-2">
         {current.map((date) => {
-          const { weekday, day } = dayParts(date);
+          const { weekday, weekdayLong, day } = dayParts(date);
           const on = date === selected;
           return (
             <button
@@ -62,7 +62,7 @@ export function DayStrip({
               type="button"
               role="radio"
               aria-checked={on}
-              aria-label={date === today ? `Hoy, ${weekday} ${day}` : `${weekday} ${day}`}
+              aria-label={date === today ? `Hoy, ${weekdayLong} ${day}` : `${weekdayLong} ${day}`}
               onClick={() => onSelect(date)}
               className={cn(
                 'flex h-[68px] min-w-0 flex-col items-center justify-center rounded-[var(--radius)] border-[1.5px] font-semibold',

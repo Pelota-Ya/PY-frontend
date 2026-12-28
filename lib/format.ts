@@ -48,10 +48,10 @@ function parts(date: string) {
 /** Día de la semana (0 = domingo) de una fecha de calendario (YYYY-MM-DD). */
 export const weekdayOf = (date: string) => parts(date).dow;
 
-/** Para fechas de calendario (YYYY-MM-DD), sin zona. */
+/** Para fechas de calendario (YYYY-MM-DD), sin zona. `weekday` ("mar") solo para casilleros donde no entra el largo. */
 export function dayParts(date: string) {
   const { m, d, dow } = parts(date);
-  return { weekday: WEEKDAYS[dow], day: d, month: m };
+  return { weekday: WEEKDAYS[dow], weekdayLong: WEEKDAYS_LONG[dow], day: d, month: m };
 }
 
 /** "diciembre" */
@@ -59,10 +59,10 @@ export function monthName(date: string): string {
   return MONTHS[parts(date).m - 1];
 }
 
-/** "mar 1/12" */
+/** "martes 1/12": el día va entero, porque "mar" se confunde con marzo. */
 export function formatDayShort(date: string): string {
-  const { weekday, day, month } = dayParts(date);
-  return `${weekday} ${day}/${month}`;
+  const { weekdayLong, day, month } = dayParts(date);
+  return `${weekdayLong} ${day}/${month}`;
 }
 
 /** "martes 1 de diciembre" */
@@ -83,7 +83,7 @@ export function addDays(date: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
-/** "Hoy", "Mañana" o "Mar 1/12", según qué día es ahora en el club. */
+/** "Hoy", "Mañana" o "Martes 1/12", según qué día es ahora en el club. */
 export function relativeDay(iso: string, tz: string, now = new Date()): string {
   const date = localDate(iso, tz);
   const today = localDate(now.toISOString(), tz);

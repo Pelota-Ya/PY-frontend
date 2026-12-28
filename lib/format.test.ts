@@ -19,13 +19,13 @@ describe('formatos', () => {
     const now = new Date('2026-12-01T01:00:00.000Z'); // Lunes 30/11, 22:00 en el club.
     expect(relativeDay('2026-12-01T02:00:00.000Z', TZ, now)).toBe('Hoy');
     expect(relativeDay('2026-12-02T00:00:00.000Z', TZ, now)).toBe('Mañana');
-    expect(relativeDay('2026-12-06T00:00:00.000Z', TZ, now)).toBe('Sáb 5/12');
+    expect(relativeDay('2026-12-06T00:00:00.000Z', TZ, now)).toBe('Sábado 5/12');
   });
   it('21:00 de Argentina es 00:00 UTC del día siguiente', () => {
     expect(formatTime('2026-12-02T00:00:00.000Z', TZ)).toBe('21:00');
     expect(localDate('2026-12-02T00:00:00.000Z', TZ)).toBe('2026-12-01');
   });
-  it('el 1/12/2026 es martes', () => expect(formatDayShort('2026-12-01')).toBe('mar 1/12'));
+  it('el 1/12/2026 es martes', () => expect(formatDayShort('2026-12-01')).toBe('martes 1/12'));
   it('las 00:00 son madrugada y las 23:00 noche', () => {
     expect(periodOf('2026-12-02T03:00:00.000Z', TZ)).toBe('Madrugada');
     expect(periodOf('2026-12-02T02:00:00.000Z', TZ)).toBe('Noche');

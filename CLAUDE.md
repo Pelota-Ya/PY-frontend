@@ -35,6 +35,7 @@ El estado de la selección (día, horario, cancha) vive en la **URL** (`?fecha=2
 
 - Página del club renderizada en el server con metadata Open Graph (preview linda en WhatsApp). Skill `/link-whatsapp`.
 - Reservar **nunca** exige cuenta: es opcional, autocompleta nombre y celular (`hooks/use-player.ts`) y junta los turnos en `/mis-turnos`. Un turno queda en la cuenta cuando quien acaba de reservar (`nueva=1`) tiene la sesión abierta o entra desde ahí; nunca se buscan turnos por celular, porque nadie verifica el número. El registro se ofrece **después** de reservar (`components/account/account-offer.tsx`); al confirmar hay solo un link discreto. El script de Google se carga únicamente en `/login`. Los pedidos de cuenta pasan por `app/api/player/[action]` (no directo a la API), para que Safari no borre la sesión a los 7 días. Datos del jugador (nombre/teléfono) se recuerdan en `localStorage` **solo** para autocompletar la próxima vez, con opción "No soy yo".
+- La CSP vive en `middleware.ts`. Si la web empieza a usar un sitio externo nuevo (script, iframe o pedido), sumarlo ahí o el navegador lo frena. Lo prueba `e2e/csp.spec.ts`.
 - Mostrar siempre precio y duración antes de confirmar.
 - 409 `SLOT_TAKEN` es un caso normal, no un error raro: refrescar la grilla y sugerir el horario libre más cercano.
 

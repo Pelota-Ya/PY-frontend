@@ -11,7 +11,11 @@ const barlowCondensed = Barlow_Condensed({
   weight: ['600', '700', '800'],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+
 export const metadata: Metadata = {
+  // La imagen del link en WhatsApp necesita la dirección completa. Sin la variable, Next usa la de Vercel o localhost.
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: 'Pelota Ya · Reservá tu cancha',
   description: 'Reservá tu cancha en segundos, sin registrarte.',
 };

@@ -1,4 +1,4 @@
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { AccountMenu } from '@/components/account/account-menu';
@@ -92,10 +92,7 @@ async function Directory() {
       <Notice title="Pronto vas a encontrar los clubes acá" text="Estamos sumando los primeros clubes de la zona." />
     );
   }
-  // Provincia según la conexión (la calcula Vercel, sin pedir permiso de ubicación). En local no viene.
-  const [h, jar] = await Promise.all([headers(), cookies()]);
-  const detected = h.get('x-vercel-ip-country') === 'AR' ? h.get('x-vercel-ip-country-region') : null;
-  const province = initialProvince(result.clubs, { chosen: jar.get(PROVINCE_COOKIE)?.value, detected });
+  const province = initialProvince(result.clubs, (await cookies()).get(PROVINCE_COOKIE)?.value);
   return <ClubFinder clubs={result.clubs} defaultProvince={province} />;
 }
 

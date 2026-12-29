@@ -61,19 +61,13 @@ describe('buscador de la landing', () => {
       expect(allProvinces([cordoba, aromos, unknown, potrero]).map((p) => p.code)).toEqual(['B', 'X']);
     });
 
-    it('abre con la elegida antes, y si no con la de la conexión', () => {
-      const clubs = [aromos, cordoba];
-      expect(initialProvince(clubs, { detected: 'X' })).toBe('X');
-      expect(initialProvince(clubs, { chosen: 'B', detected: 'X' })).toBe('B');
-      expect(initialProvince(clubs, { chosen: 'todas', detected: 'X' })).toBeNull();
-      expect(initialProvince(clubs, {})).toBeNull();
-    });
-
-    it('no abre con una lista vacía ni esconde clubes sin provincia', () => {
-      expect(initialProvince([aromos, cordoba], { detected: 'M' })).toBeNull();
-      expect(initialProvince([aromos, cordoba], { chosen: 'M', detected: 'X' })).toBe('X');
-      expect(initialProvince([aromos, cordoba, unknown], { detected: 'X' })).toBeNull();
-      expect(initialProvince([aromos, cordoba, unknown], { chosen: 'X' })).toBe('X');
+    it('abre con la elegida antes, si todavía tiene clubes', () => {
+      const clubs = [aromos, cordoba, unknown];
+      expect(initialProvince(clubs, 'X')).toBe('X');
+      expect(initialProvince(clubs, 'M')).toBeNull();
+      expect(initialProvince(clubs, 'todas')).toBeNull();
+      expect(initialProvince(clubs)).toBeNull();
+      expect(initialProvince([unknown])).toBeNull();
     });
   });
 

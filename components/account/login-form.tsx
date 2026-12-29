@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Field } from '@/components/account/field';
 import { GOOGLE_CLIENT_ID, GoogleButton } from '@/components/account/google-button';
+import { LegalConsent } from '@/components/legal/legal-page';
 import { Button, Skeleton } from '@/components/ui-pasto';
 import { usePlayer } from '@/hooks/use-player';
 import { inputRule, PERSON_NAME, PERSON_NAME_MESSAGE } from '@/lib/input-rules';
@@ -174,6 +175,7 @@ export function LoginForm() {
           >
             {isNew ? '¿Ya tenés cuenta? Entrá' : '¿Primera vez? Creá tu cuenta'}
           </button>
+          <LegalConsent action="Al crear tu cuenta o entrar" />
           {!isFromBooking && (
             <p className="rounded-xl bg-secondary p-3.5 text-sm text-secondary-foreground">
               La cuenta es opcional. También podés reservar solo con tu nombre y tu celular.

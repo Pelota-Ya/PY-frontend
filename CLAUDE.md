@@ -24,6 +24,7 @@ Next.js 15.5 (App Router, webpack: Turbopack rompe con Tailwind 4.3) + React 19 
 /login?volver=…                  Cuenta opcional del jugador: Google o email. Vuelve al turno elegido
 /mis-turnos                     Turnos de la cuenta, de todos los clubes: verlos y cancelarlos (`components/account/my-bookings.tsx`)
 /cuenta                          Datos de la cuenta: verlos, corregir nombre y celular, cerrar sesión (`components/account/account-page.tsx`)
+/privacidad · /terminos          Política de privacidad y términos (`components/legal/`). Si se guarda un dato nuevo del jugador o cambia quién lo ve, actualizar el texto y la fecha
 /                                Landing: buscador de clubes (piloto y activos, orden aleatorio) + "Cómo funciona" para clubes
 ```
 

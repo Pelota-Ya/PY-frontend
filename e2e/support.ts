@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, request, type APIRequestContext } from '@playwright/test';
+import { expect, request, type APIRequestContext, type Page } from '@playwright/test';
 
 export const STATE_FILE = resolve(__dirname, '.state.json');
 export const API = 'http://localhost:3001';
@@ -23,6 +23,20 @@ export function clubDate(days: number) {
 export function newPhone() {
   const n = String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
   return `11 4${n.slice(0, 3)}-${n.slice(3)}`;
+}
+
+/** Lo que el navegador frena por la CSP en esta página, desde que se llama (antes del primer `goto`). */
+export async function cspBlocks(page: Page) {
+  const blocked: string[] = [];
+  await page.exposeFunction('reportCspBlock', (b: string) => blocked.push(b));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) =>
+      (window as unknown as { reportCspBlock: (b: string) => void }).reportCspBlock(
+        `${e.effectiveDirective} ${e.blockedURI} en ${location.pathname}`,
+      ),
+    );
+  });
+  return blocked;
 }
 
 /** Algo que hace la dueña por la API del panel, en un contexto aparte (su sesión no queda en el navegador del jugador). */

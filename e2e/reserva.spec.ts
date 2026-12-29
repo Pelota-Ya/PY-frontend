@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clubDate, newPhone, ownerBooking, seed, setApprovalForNew, setWebBookings } from './support';
+import { clubDate, cspBlocks, newPhone, ownerBooking, seed, setApprovalForNew, setWebBookings } from './support';
 
 /**
  * Del link del club a la grilla de pasado mañana (lejos de "muy encima" y del cambio de día). Devuelve la fecha
@@ -76,6 +76,7 @@ test.describe('reserva del jugador', () => {
 
   test('reserva un turno libre, ve la confirmación y lo cancela desde su link', async ({ page }, info) => {
     const time = hourFor(11, info.retry);
+    const blocked = await cspBlocks(page);
     // Con la medición caída la reserva sale igual. Va acá porque la API acepta 5 reservas por minuto.
     await page.route('**/visit-events', (route) => route.abort());
     await openGrid(page);
@@ -96,6 +97,7 @@ test.describe('reserva del jugador', () => {
     await page.getByRole('link', { name: 'Reservar otro horario' }).click();
     await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
     await expect(slot(page, time)).toBeEnabled();
+    expect(blocked).toEqual([]);
   });
 
   test('si otro ocupa el horario mientras completa sus datos, avisa y deja elegir otro', async ({ page }, info) => {

@@ -15,6 +15,7 @@ import { ConfirmSummary } from '@/components/booking/confirm-summary';
 import { DayOutOfWindow } from '@/components/booking/day-out-of-window';
 import { RecurringOption } from '@/components/booking/recurring-option';
 import { ClubSuspended, suspendedFrom } from '@/components/club/club-suspended';
+import { LegalConsent } from '@/components/legal/legal-page';
 import { TrackView } from '@/components/track-view';
 import { Button, ButtonLink } from '@/components/ui-pasto';
 import { useBookingParams } from '@/hooks/use-booking-params';
@@ -342,6 +343,7 @@ export function ConfirmForm({ slug }: { slug: string }) {
             </div>
           )}
 
+          {!limited && <LegalConsent action="Al confirmar" />}
           {!limited && (
             <Button type="submit" disabled={sending || waiting || captcha.status === 'error'}>
               {sending

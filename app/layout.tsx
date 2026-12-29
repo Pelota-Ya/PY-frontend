@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Barlow, Barlow_Condensed } from 'next/font/google';
+import { connection } from 'next/server';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -22,7 +23,9 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Todas las páginas se arman por visita: una estática no tendría el nonce de la CSP y el navegador frenaría sus scripts.
+  await connection();
   return (
     <html lang="es-AR" className={`${barlow.variable} ${barlowCondensed.variable}`}>
       <body className="antialiased">

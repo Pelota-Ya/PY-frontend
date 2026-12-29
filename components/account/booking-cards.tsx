@@ -13,9 +13,9 @@ interface Props {
   onCancel: () => Promise<void>;
 }
 
-/** "Mar 1/12 · 21:00" */
+/** "Martes 1/12 · 21:00". Espacio duro antes de la hora: si no entra, el punto baja con ella. */
 const when = (b: PlayerBooking) =>
-  `${capitalize(formatDayShort(localDate(b.startsAt, b.club.timezone)))} · ${formatTime(b.startsAt, b.club.timezone)}`;
+  `${capitalize(formatDayShort(localDate(b.startsAt, b.club.timezone)))} ·\u00a0${formatTime(b.startsAt, b.club.timezone)}`;
 
 const detail = (b: PlayerBooking) =>
   [

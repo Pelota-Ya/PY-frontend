@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clubDate, newPhone, ownerBooking, seed, setApprovalForNew, setWebBookings } from './support';
+import { clubDate, cspBlocks, newPhone, ownerBooking, seed, setApprovalForNew, setWebBookings } from './support';
 
 /**
  * Del link del club a la grilla de pasado mañana (lejos de "muy encima" y del cambio de día). Devuelve la fecha
@@ -32,6 +32,26 @@ async function fillPlayer(page: Page, name: string) {
 }
 
 test.describe('reserva del jugador', () => {
+  test('el día que el club no abre dice que está cerrado y ofrece el siguiente', async ({ page }) => {
+    // El club de prueba abre todos los días: se simula hoy sin ningún horario. En pádel, porque los de hoy del primer
+    // deporte los trae el server y no pasan por el navegador.
+    await page.route(new RegExp(`/availability\\?.*date=${clubDate(0)}`), async (route) => {
+      const response = await route.fetch();
+      const day = await response.json();
+      for (const court of day.courts) court.slots = [];
+      await route.fulfill({ response, json: day });
+    });
+    await page.goto(`/${seed().club.slug}`);
+    await page.getByRole('button', { name: 'Pádel' }).click();
+    await expect(page.getByText(/^Hoy estamos cerrados para pádel\./)).toHaveCount(1);
+
+    await page.getByRole('button', { name: /^Ver el / }).click();
+    await expect(page).toHaveURL(new RegExp(`fecha=${clubDate(1)}`));
+    await expect(page.getByRole('button', { name: /^\d{2}:\d{2}, / }).first()).toBeVisible();
+    // Con otro día elegido no queda ningún aviso de hoy ni de cerrado.
+    await expect(page.getByText(/^Hoy (estamos|no quedan|quedan?) |estamos cerrados/)).toHaveCount(0);
+  });
+
   test('muestra las canchas solo si el club deja elegirlas', async ({ page }) => {
     const { courts } = seed();
     const courtName = page.getByText(courts[0].name, { exact: true });
@@ -56,6 +76,7 @@ test.describe('reserva del jugador', () => {
 
   test('reserva un turno libre, ve la confirmación y lo cancela desde su link', async ({ page }, info) => {
     const time = hourFor(11, info.retry);
+    const blocked = await cspBlocks(page);
     // Con la medición caída la reserva sale igual. Va acá porque la API acepta 5 reservas por minuto.
     await page.route('**/visit-events', (route) => route.abort());
     await openGrid(page);
@@ -76,6 +97,7 @@ test.describe('reserva del jugador', () => {
     await page.getByRole('link', { name: 'Reservar otro horario' }).click();
     await page.getByRole('radiogroup', { name: 'Día' }).getByRole('radio').nth(2).click();
     await expect(slot(page, time)).toBeEnabled();
+    expect(blocked).toEqual([]);
   });
 
   test('si otro ocupa el horario mientras completa sus datos, avisa y deja elegir otro', async ({ page }, info) => {

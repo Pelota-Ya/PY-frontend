@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de privacidad" updated="28 de diciembre de 2026">
+    <LegalPage title="Política de privacidad" updated="29 de diciembre de 2026">
       <LegalSection title="En resumen">
         <ul>
           <li>Te pedimos nombre y celular para que el club sepa de quién es el turno y pueda avisarte si pasa algo.</li>
@@ -70,14 +70,14 @@ export default function PrivacyPage() {
             <strong>El equipo de Pelota Ya:</strong> solo quienes administran el sistema y dan soporte.
           </li>
           <li>
-            <strong>Las empresas que hacen funcionar la web:</strong> Vercel, Render y Supabase (alojamiento y base de
-            datos), Cloudflare (seguridad) y Google, cuando abrís la pantalla para entrar a tu cuenta.
+            <strong>Las empresas que hacen funcionar la web:</strong> Amazon Web Services (alojamiento y base de datos),
+            Cloudflare (seguridad) y Google, cuando abrís la pantalla para entrar a tu cuenta.
           </li>
         </ul>
         <p>
-          La base de datos está en Estados Unidos, un país que la autoridad argentina no incluye entre los que tienen un
-          nivel de protección adecuado. Algunas de esas empresas también pueden procesar datos en otros países. Al
-          reservar o crear una cuenta aceptás que tus datos se guarden y procesen fuera de Argentina.
+          La base de datos está en Brasil, un país que la autoridad argentina no incluye entre los que tienen un nivel
+          de protección adecuado. Algunas de esas empresas también pueden procesar datos en otros países. Al reservar o
+          crear una cuenta aceptás que tus datos se guarden y procesen fuera de Argentina.
         </p>
         <p>También los entregamos si un juez o una autoridad nos lo exige por ley.</p>
         <p>
@@ -99,7 +99,7 @@ export default function PrivacyPage() {
           <li>
             Hasta que cierres la pestaña, el link del turno que acabás de reservar y el número al azar de tu visita.
           </li>
-          <li>La provincia que elegiste en el inicio. Si no elegís, la estimamos por tu conexión y no la guardamos.</li>
+          <li>La provincia que elegiste en el inicio.</li>
         </ul>
         <p>No usamos cookies de publicidad.</p>
       </LegalSection>

@@ -54,6 +54,16 @@ export default function Home() {
       </Suspense>
 
       <HowItWorks />
+      <footer className="border-t border-white/15 bg-foreground text-white">
+        <div className="mx-auto flex max-w-[1120px] flex-wrap gap-x-6 px-5 py-4 text-sm lg:px-10">
+          <Link href="/privacidad" className="inline-flex min-h-11 items-center underline underline-offset-2">
+            Política de privacidad
+          </Link>
+          <Link href="/terminos" className="inline-flex min-h-11 items-center underline underline-offset-2">
+            Términos de uso
+          </Link>
+        </div>
+      </footer>
     </main>
   );
 }

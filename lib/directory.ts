@@ -55,19 +55,9 @@ export function allProvinces(clubs: DirectoryClub[]): { code: string; name: stri
 export const PROVINCE_COOKIE = 'py_provincia';
 export const ALL_PROVINCES = 'todas';
 
-/**
- * Provincia con la que abre la landing: la última que eligió la persona o, si nunca eligió, la de su conexión.
- * Nunca abre con una lista vacía, y la de la conexión no se usa si a algún club le falta la provincia: quedaría
- * escondido sin que nadie lo haya filtrado.
- */
-export function initialProvince(
-  clubs: DirectoryClub[],
-  { chosen, detected }: { chosen?: string; detected?: string | null },
-): string | null {
-  if (chosen === ALL_PROVINCES) return null;
-  const has = (code?: string | null) => clubs.some((c) => c.province && c.province.code === code);
-  if (chosen && has(chosen)) return chosen;
-  return detected && has(detected) && clubs.every((c) => c.province) ? detected : null;
+/** Provincia con la que abre la landing: la última que eligió la persona, si todavía tiene clubes. */
+export function initialProvince(clubs: DirectoryClub[], chosen?: string): string | null {
+  return clubs.find((c) => c.province?.code === chosen)?.province?.code ?? null;
 }
 
 /** El link del club con el deporte, el día y la hora ya elegidos (la cancha la elige la grilla). */

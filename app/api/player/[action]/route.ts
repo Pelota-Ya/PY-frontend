@@ -25,7 +25,7 @@ async function forward(req: NextRequest, { params }: { params: Promise<{ action:
     headers.set('cookie', `${SESSION_COOKIE}=${session.value}`);
   // La API ve la IP de este servidor: con el secreto le cree la del jugador, y el límite de pedidos es por persona.
   const secret = process.env.WEB_PROXY_SECRET;
-  const ip = req.headers.get('x-real-ip'); // La pone Vercel y pisa la que mande el navegador.
+  const ip = req.headers.get('x-real-ip'); // La pone el proxy de adelante (Caddy o Vercel) y pisa la que mande el navegador.
   if (secret && ip) {
     headers.set('x-web-proxy-secret', secret);
     headers.set('x-web-client-ip', ip);

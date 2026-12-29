@@ -25,6 +25,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // El workspace de arriba tiene su propio package-lock.json: la raíz de esta app es esta carpeta.
   outputFileTracingRoot: __dirname,
+  // La imagen de Docker lleva solo lo que hace falta para correr.
+  output: 'standalone',
   // La imagen del link del club lee sus fuentes y el logo del disco: que viajen con la función publicada.
   outputFileTracingIncludes: { '/[slug]/**': ['./assets/og/**', './public/brand/logo-oscuro.svg'] },
   async headers() {

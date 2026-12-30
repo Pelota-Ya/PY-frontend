@@ -1,43 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-
-/** API global que inyecta el script de Cloudflare Turnstile. */
-interface TurnstileApi {
-  render: (el: HTMLElement, opts: Record<string, unknown>) => string;
-  reset: (id: string) => void;
-  remove: (id: string) => void;
-}
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi;
-  }
-}
-
-const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+import { earlyToken, loadTurnstile, SITE_KEY, spendEarly } from '@/lib/turnstile';
 
 export type TurnstileStatus = 'loading' | 'ready' | 'error';
-
-let scriptPromise: Promise<void> | null = null;
-function loadScript(): Promise<void> {
-  if (window.turnstile) return Promise.resolve();
-  scriptPromise ??= new Promise<void>((resolve, reject) => {
-    const s = Object.assign(document.createElement('script'), { src: SCRIPT_SRC, async: true, defer: true });
-    s.onload = () => resolve();
-    s.onerror = () => {
-      scriptPromise = null;
-      reject(new Error('turnstile'));
-    };
-    document.head.appendChild(s);
-  });
-  return scriptPromise;
-}
 
 /**
  * Captcha invisible de Cloudflare Turnstile. El jugador no ve nada salvo que Cloudflare dude ("interaction-only").
  * `containerRef` es un callback ref: el widget se dibuja cuando el contenedor aparece en pantalla (el formulario
- * se muestra recién cuando cargaron los datos). Cada token sirve para UNA reserva: después de cada intento, `reset()`.
+ * se muestra recién cuando cargaron los datos). Si ya se verificó al elegir el horario (`verifyEarly`), se usa ese token
+ * y no hace falta widget. Cada token sirve para UNA reserva: después de cada intento, `reset()`.
  */
 export function useTurnstile() {
   const widgetId = useRef<string | null>(null);
@@ -50,26 +22,40 @@ export function useTurnstile() {
   useEffect(() => {
     if (!SITE_KEY || !el) return;
     let cancelled = false;
+    let expiry: ReturnType<typeof setTimeout> | undefined;
     setStatus('loading');
-    loadScript()
-      .then(() => {
-        if (cancelled || !window.turnstile) return;
-        widgetId.current = window.turnstile.render(el, {
-          sitekey: SITE_KEY,
-          appearance: 'interaction-only',
-          language: 'es',
-          'refresh-expired': 'auto',
-          callback: (t: string) => {
-            setToken(t);
-            setStatus('ready');
-          },
-          'expired-callback': () => setToken(null),
-          'error-callback': () => setStatus('error'),
-        });
-      })
-      .catch(() => !cancelled && setStatus('error'));
+
+    async function start(container: HTMLDivElement) {
+      const early = await earlyToken();
+      if (cancelled) return;
+      spendEarly();
+      if (early && early.until > Date.now()) {
+        setToken(early.token);
+        setStatus('ready');
+        // Sin widget nadie avisa que venció: se pide otro.
+        expiry = setTimeout(() => setAttempt((n) => n + 1), early.until - Date.now());
+        return;
+      }
+      await loadTurnstile();
+      if (cancelled || !window.turnstile) return;
+      widgetId.current = window.turnstile.render(container, {
+        sitekey: SITE_KEY,
+        appearance: 'interaction-only',
+        language: 'es',
+        'refresh-expired': 'auto',
+        callback: (t: string) => {
+          setToken(t);
+          setStatus('ready');
+        },
+        'expired-callback': () => setToken(null),
+        'error-callback': () => setStatus('error'),
+      });
+    }
+    start(el).catch(() => !cancelled && setStatus('error'));
+
     return () => {
       cancelled = true;
+      clearTimeout(expiry);
       if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current);
       widgetId.current = null;
       // El token era de ese widget: si vence ya no llega el aviso, así que no se reusa.
@@ -77,12 +63,13 @@ export function useTurnstile() {
     };
   }, [el, attempt]);
 
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
   const reset = useCallback(() => {
     setToken(null);
     if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current);
-  }, []);
-
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+    else retry(); // El token usado era el adelantado: ahora sí hace falta el widget.
+  }, [retry]);
 
   return { containerRef: setEl, token, status, reset, retry, available: Boolean(SITE_KEY) };
 }

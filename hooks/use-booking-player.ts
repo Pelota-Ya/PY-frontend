@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePlayer } from '@/hooks/use-player';
-import { forgetPlayer, loadPlayer, type RememberedPlayer, savePlayer } from '@/lib/remember-player';
+import {
+  forgetPlayer,
+  loadDraft,
+  loadPlayer,
+  type RememberedPlayer,
+  saveDraft,
+  savePlayer,
+} from '@/lib/remember-player';
 import { playerService } from '@/lib/services/player.service';
 
 /**
@@ -28,6 +35,12 @@ export function useBookingPlayer(busy: boolean) {
       setPhone(saved.phone);
       setRemembered(true);
     }
+    // Va después y no toca `filled`: lo que escribió antes de recargar le gana a lo recordado y a la cuenta.
+    const draft = loadDraft();
+    if (draft) {
+      setName(draft.name);
+      setPhone(draft.phone);
+    }
   }, []);
   // La cuenta le gana a lo recordado (puede ser viejo), salvo que sea un cambio que no se llegó a guardar en ella.
   useEffect(() => {
@@ -52,10 +65,12 @@ export function useBookingPlayer(busy: boolean) {
     changeName: (value: string) => {
       setEditing(true);
       setName(value);
+      saveDraft({ name: value, phone });
     },
     changePhone: (value: string) => {
       setEditing(true);
       setPhone(value);
+      saveDraft({ name, phone: value });
     },
     /** Después de reservar: recuerda los datos y, si cambiaron, los guarda en la cuenta. */
     remember: () => {

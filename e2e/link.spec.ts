@@ -17,3 +17,10 @@ test('el link del club trae su título y su imagen para la vista previa de Whats
   // WhatsApp no muestra imágenes pesadas.
   expect((await r.body()).length).toBeLessThan(300_000);
 });
+
+test('un club que no existe responde 404, también a un navegador', async ({ page }) => {
+  const r = await page.goto('/club-que-no-existe');
+  expect(r?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'No encontramos ese club' })).toBeVisible();
+  expect((await page.goto(`/${seed().club.slug}`))?.status()).toBe(200);
+});

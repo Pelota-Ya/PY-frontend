@@ -1,6 +1,7 @@
 'use client';
 
 import { Info } from 'lucide-react';
+import { useEffect } from 'react';
 import { NextBooking } from '@/components/account/next-booking';
 import { BookingBar } from '@/components/booking/booking-bar';
 import { SlotGridSkeleton } from '@/components/booking/booking-skeletons';
@@ -16,6 +17,7 @@ import { useAvailability, useClub } from '@/hooks/use-public-data';
 import { bookingQuery } from '@/lib/booking-query';
 import { addDays, formatDayShort, groupByTime } from '@/lib/format';
 import { track, wantedDay, wantedSlot } from '@/lib/track';
+import { verifyEarly } from '@/lib/turnstile';
 import type { DayAvailability, PublicClub } from '@/lib/types/public';
 import { cn } from '@/lib/utils';
 
@@ -60,6 +62,11 @@ export function BookingPicker({ club, initialToday }: Props) {
   // otros, se aclara cuál está cerrado.
   const closed = day.data && allOptions.length === 0;
   const closedText = `estamos cerrados${c.sports.length > 1 ? ` para ${sportName.toLowerCase()}` : ''}`;
+  // Con un horario elegido (recién, o porque venía en el link) lo que sigue es confirmar: se adelanta la verificación.
+  const hasChoice = selected !== null;
+  useEffect(() => {
+    if (hasChoice) verifyEarly();
+  }, [hasChoice]);
   const selectDay = (d: string) => {
     track(slug, 'day_changed');
     p.set({ fecha: d, hora: null, cancha: null });

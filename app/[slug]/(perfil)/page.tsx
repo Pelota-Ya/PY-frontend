@@ -6,7 +6,8 @@ import { ClubPageSkeleton } from '@/components/club/club-page-skeleton';
 import { ClubSuspended, SUSPENDED_TITLE, type Suspended, suspendedFrom } from '@/components/club/club-suspended';
 import { TrackView } from '@/components/track-view';
 import { ApiError } from '@/lib/api-client';
-import { availabilityService, clubsService } from '@/lib/services/public.service';
+import { getClub } from '@/lib/services/get-club';
+import { availabilityService } from '@/lib/services/public.service';
 import type { PublicClub } from '@/lib/types/public';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ deporte?: string }> };
@@ -14,7 +15,7 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ deport
 /** El club, o el aviso de que está suspendido (410: el link es correcto, solo no toma reservas por ahora). */
 async function loadClub(slug: string): Promise<PublicClub | { suspended: Suspended }> {
   try {
-    return await clubsService.get(slug);
+    return await getClub(slug);
   } catch (e) {
     const suspended = suspendedFrom(e);
     if (suspended) return { suspended };

@@ -100,6 +100,41 @@ test.describe('reserva del jugador', () => {
     expect(blocked).toEqual([]);
   });
 
+  test('la verificación se hace al elegir el horario: al confirmar, la reserva sale sin esperar', async ({ page }) => {
+    // Se corta la reserva: importa cuándo sale, y no gasta una de las 5 por minuto que acepta la API.
+    await page.route(/\/public\/clubs\/[^/]+\/bookings$/, (route) => route.abort());
+    await openGrid(page);
+    const verified = page.waitForResponse(/challenges\.cloudflare\.com\/cdn-cgi\/challenge-platform/);
+    await slot(page, '13:00').click();
+    await verified; // todavía en la grilla
+    await page.getByRole('link', { name: 'Continuar' }).click();
+    await expect(page.getByRole('button', { name: 'Confirmar turno' })).toBeVisible();
+    await expect(page.locator('form iframe')).toHaveCount(0);
+
+    await fillPlayer(page, 'Jugador Verificado');
+    const sent = page.waitForRequest(/\/public\/clubs\/[^/]+\/bookings$/);
+    await page.getByRole('button', { name: 'Confirmar turno' }).click();
+    expect((await sent).postDataJSON().turnstileToken).toBeTruthy();
+
+    // El token adelantado ya se usó: el segundo intento sale con uno nuevo.
+    await expect(page.getByText('No hay conexión.')).toBeVisible();
+    const again = page.waitForRequest(/\/public\/clubs\/[^/]+\/bookings$/);
+    await page.getByRole('button', { name: 'Confirmar turno' }).click();
+    expect((await again).postDataJSON().turnstileToken).toBeTruthy();
+  });
+
+  test('recargar «Confirmá tu turno» no borra lo escrito', async ({ page }) => {
+    await openGrid(page);
+    await pickAndContinue(page, '13:00');
+    const name = page.getByLabel('Nombre y apellido');
+    const phone = page.getByLabel('Tu celular');
+    await name.fill('Jugador Recarga');
+    await phone.fill('11 4555-1234');
+    await page.reload();
+    await expect(name).toHaveValue('Jugador Recarga');
+    await expect(phone).toHaveValue('11 4555-1234');
+  });
+
   test('si otro ocupa el horario mientras completa sus datos, avisa y deja elegir otro', async ({ page }, info) => {
     const { courts } = seed();
     const time = hourFor(16, info.retry);
